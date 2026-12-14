@@ -313,6 +313,7 @@ shipped *inside* the SDK.
 - `ICA_REGISTRY_URL` points at a JSON index, for example `registry.json` in a community GitHub repo:
   `{ apps: [{ repo, id, name, description, categories, recommended }] }`.
 - It is maintained by pull request with a CI validator (HACS-style), and is optional and replaceable.
+- Like HACS's `removed` list it also carries `blocked: [{repo, reason, severity: "critical" | "deprecated"}]`. The host warns about deprecated apps and disables critical ones.
 - Arbitrary repos always remain installable, clearly labelled.
 
 **Errors:** every step yields a structured error (`github_not_found`, `no_release_asset`, `invalid_manifest`
