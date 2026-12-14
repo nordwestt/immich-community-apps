@@ -1,8 +1,8 @@
 import type { Context, Hono } from "hono";
 import { requireSession, type AuthEnv, type Session } from "../auth.ts";
 import { HttpError, ICA_VERSION, HOST_API_VERSION, type Services } from "../services.ts";
-import { checkCompatibility, validateManifest } from "@immich-community/manifest";
-import { describePermission, isDeniedPath } from "@immich-community/manifest";
+import { checkCompatibility, validateManifest } from "@immich-community-apps/manifest";
+import { describePermission, isDeniedPath } from "@immich-community-apps/manifest";
 import { deleteAppRow, getApp, listApps, patchApp, removeAppFiles, upsertApp, type AppRecord } from "./store.ts";
 import { getGrant, grantApp, needsConsent, revokeAllGrants, revokeGrant } from "./grants.ts";
 import {

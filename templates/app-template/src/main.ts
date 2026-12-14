@@ -1,5 +1,5 @@
-import { defineApp, type AppContext } from "@immich-community/sdk";
-import "@immich-community/sdk/style.css";
+import { defineApp, type AppContext } from "@immich-community-apps/sdk";
+import "@immich-community-apps/sdk/style.css";
 
 async function home(el: HTMLElement, ctx: AppContext) {
   const { greeting } = ctx.settings.get<{ greeting: string }>();

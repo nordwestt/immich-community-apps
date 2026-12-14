@@ -10,7 +10,7 @@
     "typecheck": "svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {
-    "@immich-community/sdk": "workspace:*",
+    "@immich-community-apps/sdk": "workspace:*",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte": "^5.61.0",
     "svelte-check": "^4.0.0",

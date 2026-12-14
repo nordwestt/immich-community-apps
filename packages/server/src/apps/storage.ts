@@ -1,6 +1,6 @@
 import { tx } from "../db.ts";
 import { HttpError, type Services } from "../services.ts";
-import { checkSettingValue, type AppManifest } from "@immich-community/manifest";
+import { checkSettingValue, type AppManifest } from "@immich-community-apps/manifest";
 
 /** Storage scopes are derived server-side; apps never choose them. */
 export const userScope = (userId: string) => `user:${userId}`;

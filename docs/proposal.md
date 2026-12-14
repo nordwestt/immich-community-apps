@@ -192,7 +192,7 @@ That is why the metadata from the illustrative `definePlugin({id, name, routes})
 ```
 
 ```ts
-import { defineApp } from "@immich-community/sdk";
+import { defineApp } from "@immich-community-apps/sdk";
 
 export default defineApp({
   // Optional tiny router; apps may also use their own router via ctx.router.
@@ -232,7 +232,7 @@ into `#app`, and remounts on `nav.change`.
 | `ctx.router` | `path`, `navigate(path)`, `onChange(cb)` |
 | `ctx.theme` | `{mode: "light" \| "dark", tokens}`, `onChange(cb)` |
 
-**Design system:** the SDK ships `@immich-community/sdk/style.css`. It holds CSS custom properties
+**Design system:** the SDK ships `@immich-community-apps/sdk/style.css`. It holds CSS custom properties
 (`--ica-primary`, `--ica-bg`, `--ica-fg`, radii, spacing), Immich-like defaults and a few class-light
 primitives (`.ica-btn`, `.ica-input`, `.ica-card`, `.ica-grid`). The host pushes the current theme, so
 apps follow light/dark automatically. A component library (web components) can come later and can be

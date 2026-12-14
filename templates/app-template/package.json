@@ -10,7 +10,7 @@
     "pack": "npm run build && ica-app pack dist --out ica-app.zip"
   },
   "dependencies": {
-    "@immich-community/sdk": "^1.0.0"
+    "@immich-community-apps/sdk": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^5.9.0",

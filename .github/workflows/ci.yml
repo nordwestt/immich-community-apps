@@ -11,7 +11,7 @@ jobs:
         with: { node-version: 26 }
       - run: npm install -g pnpm@12.5.1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @immich-community/manifest build && pnpm --filter @immich-community/sdk build
+      - run: pnpm --filter @immich-community-apps/manifest build && pnpm --filter @immich-community-apps/sdk build
       - run: pnpm -r typecheck
       - run: pnpm -r --workspace-concurrency=1 test
       - run: pnpm -r build

@@ -7,7 +7,7 @@
  *   frame could be any page (see docs/research/sandbox.md).
  * - Every capability is enforced again on the server (per-app scoped Immich key, storage scope).
  */
-import type { InitContext, RpcRequest, ImmichRequestParams, StorageOp } from "@immich-community/sdk/protocol";
+import type { InitContext, RpcRequest, ImmichRequestParams, StorageOp } from "@immich-community-apps/sdk/protocol";
 import { api, url, ApiError } from "./api.ts";
 import { confirmDialog, toast } from "./state.svelte.ts";
 

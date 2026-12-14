@@ -1,0 +1,54 @@
+# Publishes @immich-community-apps/manifest and @immich-community-apps/sdk to npm.
+#
+# Runs when a push to main changes either package (or by hand from the Actions tab). Each package is published
+# only if its package.json "version" isn't on npm yet, so bumping the version is how you release.
+# Prerelease versions (1.1.0-beta.1) go to the "next" dist-tag; others to "latest".
+#
+# Auth: the NPM_TOKEN repository secret, or npm trusted publishing (OIDC) once it's configured on npmjs.com.
+name: Publish to npm
+on:
+  push:
+    branches: [main]
+    paths: ["packages/sdk/**", "packages/manifest/**", ".github/workflows/publish-npm.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # npm provenance and trusted publishing
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, registry-url: "https://registry.npmjs.org" }
+      - run: npm install -g pnpm@12.5.1 npm@latest
+      - run: pnpm install --frozen-lockfile --filter @immich-community-apps/sdk...
+      - run: pnpm --filter @immich-community-apps/manifest build && pnpm --filter @immich-community-apps/sdk build
+      - run: pnpm --filter @immich-community-apps/manifest typecheck && pnpm --filter @immich-community-apps/sdk typecheck
+      - run: pnpm --filter @immich-community-apps/sdk test
+
+      - name: Publish new versions
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pkgs"
+          # manifest first: the sdk depends on it.
+          for dir in packages/manifest packages/sdk; do
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "✓ $name@$version is already on npm"
+              continue
+            fi
+            tag=latest
+            [[ "$version" == *-* ]] && tag=next
+            # pnpm pack swaps workspace:^ for real versions and applies publishConfig.
+            tarball=$(cd "$dir" && pnpm pack --pack-destination "$RUNNER_TEMP/pkgs" | tail -n1)
+            echo "→ publishing $name@$version ($tag) from $tarball"
+            npm publish "$tarball" --access public --provenance --tag "$tag"
+            echo "### Published \`$name@$version\` ($tag)" >> "$GITHUB_STEP_SUMMARY"
+          done

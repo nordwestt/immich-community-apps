@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { HOST_API_VERSION } from "../src/services.ts";
 import assert from "node:assert/strict";
-import { validateManifest, checkCompatibility, addedPermissions } from "@immich-community/manifest";
+import { validateManifest, checkCompatibility, addedPermissions } from "@immich-community-apps/manifest";
 import { manifest } from "./helpers.ts";
 
 test("valid manifest passes and is normalised", () => {

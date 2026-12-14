@@ -1,23 +1,68 @@
 {
-  "name": "@immich-community/sdk",
+  "name": "@immich-community-apps/sdk",
   "version": "1.0.0",
   "description": "SDK for building Immich Community Apps",
   "license": "MIT",
+  "author": "Immich Community Apps",
+  "homepage": "https://github.com/nordwestt/immich-community-apps/tree/main/packages/sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nordwestt/immich-community-apps.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/nordwestt/immich-community-apps/issues"
+  },
+  "keywords": [
+    "immich",
+    "immich-community-apps",
+    "sdk",
+    "sandbox",
+    "photos"
+  ],
   "type": "module",
-  "sideEffects": ["./style.css"],
+  "sideEffects": [
+    "./style.css"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./protocol": { "types": "./dist/protocol.d.ts", "default": "./dist/protocol.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol.d.ts",
+      "default": "./dist/protocol.js"
+    },
     "./style.css": "./style.css"
   },
-  "bin": { "ica-app": "./bin/ica-app.js" },
-  "files": ["dist", "bin", "style.css"],
+  "bin": {
+    "ica-app": "./bin/ica-app.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "style.css",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc -p .",
     "test": "node --test 'test/*.test.ts'"
   },
-  "dependencies": { "@immich-community/manifest": "workspace:*", "fflate": "^0.8.4" },
-  "devDependencies": { "typescript": "^7.0.2", "@types/node": "^24.0.0" }
+  "dependencies": {
+    "@immich-community-apps/manifest": "workspace:^",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "@types/node": "^24.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

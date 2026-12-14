@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { zipSync } from "fflate";
-import { validateManifest, MANIFEST_FILE } from "@immich-community/manifest";
+import { validateManifest, MANIFEST_FILE } from "@immich-community-apps/manifest";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = {};

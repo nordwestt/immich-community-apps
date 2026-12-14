@@ -1,5 +1,5 @@
 /*
- * @immich-community/sdk/style.css: base styles that follow the host theme.
+ * @immich-community-apps/sdk/style.css: base styles that follow the host theme.
  * The host pushes --ica-* tokens at runtime (light/dark); these are fallbacks.
  */
 :root {

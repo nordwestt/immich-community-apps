@@ -1,5 +1,5 @@
-import { defineApp, IcaError, type AppContext, type Asset, type Album } from "@immich-community/sdk";
-import "@immich-community/sdk/style.css";
+import { defineApp, IcaError, type AppContext, type Asset, type Album } from "@immich-community-apps/sdk";
+import "@immich-community-apps/sdk/style.css";
 import "./app.css";
 
 interface HistoryEntry { query: string; total: number; at: number }

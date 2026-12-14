@@ -54,7 +54,7 @@ cp -r templates/app-template my-app && cd my-app && npm install && npm run dev
 ```
 
 ```ts
-import { defineApp } from "@immich-community/sdk";
+import { defineApp } from "@immich-community-apps/sdk";
 
 defineApp({
   routes: {
@@ -75,8 +75,8 @@ See the **[app developer guide](docs/developing-apps.md)** and the example **[Al
 |---|---|
 | `packages/server` | Host server: Hono + `node:sqlite`, run directly by Node (no build) |
 | `packages/web` | Host UI shell (Svelte 5) |
-| `packages/sdk` | `@immich-community/sdk`: app SDK, base styles, `ica-app` CLI (validate/pack) |
-| `packages/manifest` | `@immich-community/manifest`: manifest validation, permissions, JSON Schema |
+| `packages/sdk` | `@immich-community-apps/sdk`: app SDK, base styles, `ica-app` CLI (validate/pack) |
+| `packages/manifest` | `@immich-community-apps/manifest`: manifest validation, permissions, JSON Schema |
 | `examples/album-wizard` | Example app: natural-language search → album |
 | `templates/app-template` | Starter for new apps, including the release workflow |
 | `dev/mock-immich` | Fake Immich API for tests and local development |
@@ -86,12 +86,14 @@ See the **[app developer guide](docs/developing-apps.md)** and the example **[Al
 
 ```bash
 pnpm install
-pnpm --filter @immich-community/sdk build
+pnpm --filter @immich-community-apps/sdk build
 PORT=2283 node dev/mock-immich/server.ts            # fake Immich: admin@example.com / admin
 cp .env.example .env && pnpm --filter @ica/server dev  # API on :2284
 pnpm --filter @ica/web dev                          # UI with hot reload on :5180
 pnpm --filter @ica/server test                      # server tests (against the mock)
 ```
+
+**Releasing the SDK.** `@immich-community-apps/sdk` and `@immich-community-apps/manifest` are published to npm by `.github/workflows/publish-npm.yml`. Bump `version` in the package's `package.json` (manifest first, if the SDK needs new manifest code) and push to `main`. Versions already on npm are skipped.
 
 ## Milestones
 

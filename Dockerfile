@@ -12,7 +12,7 @@ COPY packages/web/package.json packages/web/
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter @ica/web... --filter @ica/server...
 COPY packages ./packages
-RUN pnpm --filter @immich-community/sdk build && pnpm --filter @ica/web build
+RUN pnpm --filter @immich-community-apps/sdk build && pnpm --filter @ica/web build
 
 FROM node:26-alpine AS deps
 WORKDIR /app

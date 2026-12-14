@@ -1,13 +1,56 @@
 {
-  "name": "@immich-community/manifest",
+  "name": "@immich-community-apps/manifest",
   "version": "0.1.0",
   "description": "Manifest schema, validation and Immich permission metadata for Immich Community Apps",
   "license": "MIT",
+  "author": "Immich Community Apps",
+  "homepage": "https://github.com/nordwestt/immich-community-apps/tree/main/packages/manifest#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nordwestt/immich-community-apps.git",
+    "directory": "packages/manifest"
+  },
+  "bugs": {
+    "url": "https://github.com/nordwestt/immich-community-apps/issues"
+  },
+  "keywords": [
+    "immich",
+    "immich-community-apps",
+    "manifest",
+    "validation"
+  ],
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "publishConfig": { "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } } },
-  "files": ["dist", "ica-app.schema.json"],
-  "scripts": { "build": "tsc -p tsconfig.build.json", "typecheck": "tsc -p ." },
-  "dependencies": { "semver": "^7.7.3" },
-  "devDependencies": { "@types/semver": "^7.7.1", "@types/node": "^24.0.0", "typescript": "^7.0.2" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "ica-app.schema.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "semver": "^7.7.3"
+  },
+  "devDependencies": {
+    "@types/semver": "^7.7.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

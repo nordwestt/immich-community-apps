@@ -2,7 +2,7 @@
 
 An app is a normal static web app (HTML, JS and CSS, built with any framework) plus an
 `ica-app.json` manifest. ICA serves it inside a sandbox next to the user's Immich. You talk to Immich,
-storage and the host UI through `@immich-community/sdk`.
+storage and the host UI through `@immich-community-apps/sdk`.
 
 - [Quick start](#quick-start)
 - [How apps run](#how-apps-run): read this first, it explains the constraints
@@ -25,8 +25,8 @@ Edit `public/ica-app.json`: pick a unique `id`, a `name`, and the Immich `permis
 Then write your app:
 
 ```ts
-import { defineApp } from "@immich-community/sdk";
-import "@immich-community/sdk/style.css";
+import { defineApp } from "@immich-community-apps/sdk";
+import "@immich-community-apps/sdk/style.css";
 
 defineApp({
   routes: {
@@ -45,7 +45,7 @@ defineApp({
 Using React, Svelte, Vue or another framework? Call `connect()` instead and render however you like:
 
 ```ts
-import { connect } from "@immich-community/sdk";
+import { connect } from "@immich-community-apps/sdk";
 const ctx = await connect();
 createRoot(document.getElementById("app")!).render(<App ctx={ctx} />);
 ```
@@ -181,7 +181,7 @@ this is handled for you: routes support `:params` and a `"*"` fallback.
 
 - **Theme:** light/dark plus CSS tokens (`--ica-primary`, `--ica-bg`, `--ica-fg`, …), applied to `:root`
   automatically.
-- **Styles:** `@immich-community/sdk/style.css` gives you Immich-like defaults (`.ica-btn`, `.ica-input`,
+- **Styles:** `@immich-community-apps/sdk/style.css` gives you Immich-like defaults (`.ica-btn`, `.ica-input`,
   `.ica-card`, `.ica-grid`, `.ica-tile`, …) that follow the theme.
 - **`ctx.user`:** `{ id, name, email, isAdmin }`.
 - **`ctx.host`:** `{ immichVersion, icaVersion, … }`.

@@ -10,8 +10,8 @@ overview and `docs/proposal.md` for the architecture.
 |---|---|---|
 | `packages/server` | Host server: Hono + `node:sqlite` | TypeScript run **directly by Node**; there is no build step |
 | `packages/web` | Host UI shell: Svelte 5 + Vite SPA | Built to `packages/web/dist`, served by the server |
-| `packages/sdk` | `@immich-community/sdk` (MIT): app runtime, `style.css`, `ica-app` CLI | Published package; built with `tsc` |
-| `packages/manifest` | `@immich-community/manifest` (MIT): manifest validation, Immich permission list, JSON Schema | Shared by the server and the CLI. Workspace exports `src/*.ts`; `publishConfig` exports `dist` |
+| `packages/sdk` | `@immich-community-apps/sdk` (MIT): app runtime, `style.css`, `ica-app` CLI | Published package; built with `tsc` |
+| `packages/manifest` | `@immich-community-apps/manifest` (MIT): manifest validation, Immich permission list, JSON Schema | Shared by the server and the CLI. Workspace exports `src/*.ts`; `publishConfig` exports `dist` |
 | `examples/album-wizard` | Reference app | Vanilla TS + Vite |
 | `templates/app-template` | Starter for third-party apps | **Not in the pnpm workspace**: it uses published version ranges, like a real app would |
 | `dev/mock-immich` | Fake Immich API | Enforces scoped API key permissions like real Immich. Users: `admin@example.com`/`admin`, `user@example.com`/`user` |
@@ -21,7 +21,7 @@ overview and `docs/proposal.md` for the architecture.
 
 ```bash
 pnpm install
-pnpm --filter @immich-community/manifest build && pnpm --filter @immich-community/sdk build   # needed before web/examples
+pnpm --filter @immich-community-apps/manifest build && pnpm --filter @immich-community-apps/sdk build   # needed before web/examples
 pnpm -r typecheck
 pnpm -r --workspace-concurrency=1 test      # server tests use the mock Immich; SDK has unit tests
 pnpm -r build
@@ -40,6 +40,7 @@ pnpm --filter @ica/web dev                 # UI on :5180
 
 - Run a single server test file: `cd packages/server && node --test test/flow.test.ts`.
 - Regenerate the manifest JSON Schema after changing permissions: `node packages/manifest/scripts/gen-schema.ts`.
+- Publishing to npm happens in CI (`.github/workflows/publish-npm.yml`) when a package's `version` changes on `main`. The SDK depends on the manifest via `workspace:^`, so publish a manifest bump before or together with an SDK release that needs it.
 
 ## Code conventions
 

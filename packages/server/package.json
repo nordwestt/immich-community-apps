@@ -15,7 +15,7 @@
     "fflate": "^0.8.4",
     "hono": "^5.0.3",
     "semver": "^7.7.3",
-    "@immich-community/manifest": "workspace:*"
+    "@immich-community-apps/manifest": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

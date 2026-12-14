@@ -4,7 +4,7 @@ import { unzipSync } from "fflate";
 import semver from "semver";
 import { randomToken, sha256 } from "../crypto.ts";
 import { HttpError, HOST_API_VERSION, type Services } from "../services.ts";
-import { MANIFEST_FILE, addedPermissions, checkCompatibility, isSafeRelPath, validateManifest, type AppManifest, type ValidationResult } from "@immich-community/manifest";
+import { MANIFEST_FILE, addedPermissions, checkCompatibility, isSafeRelPath, validateManifest, type AppManifest, type ValidationResult } from "@immich-community-apps/manifest";
 import { appDir, appsRoot, getApp, pruneVersions, upsertApp, type AppRecord } from "./store.ts";
 
 export const RELEASE_ASSET = "ica-app.zip";

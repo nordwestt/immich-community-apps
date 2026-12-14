@@ -172,3 +172,14 @@ the ML container. Confirmed:
 - Uninstall deletes the key.
 - Smart search with ML disabled returns `400 "Smart search is not enabled"`. Apps should surface that.
 - Thumbnails can 404 for a few seconds after upload, while they are generated.
+
+## D15. npm scope `@immich-community-apps`, published from CI
+
+**Decision.** The SDK and manifest packages are published as `@immich-community-apps/sdk` and
+`@immich-community-apps/manifest`. This replaces the `@immich-community/*` names used in earlier entries.
+
+**Why.** We aren't the Immich project. An npm org called `immich-community` could read as speaking for the
+Immich community, while `immich-community-apps` matches this project's name.
+
+**How.** `.github/workflows/publish-npm.yml` publishes a package when its `version` isn't on npm yet, with
+provenance. The SDK depends on the manifest through `workspace:^`, which `pnpm pack` turns into a caret range.

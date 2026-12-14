@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Services } from "../services.ts";
-import type { AppManifest } from "@immich-community/manifest";
+import type { AppManifest } from "@immich-community-apps/manifest";
 
 export interface AppRecord {
   id: string;
