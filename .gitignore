@@ -3,3 +3,4 @@ dist/
 data/
 *.tsbuildinfo
 .env
+examples/*/ica-app.zip

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  "id": "album-wizard",
+  "name": "Album Wizard",
+  "version": "1.0.0",
+  "description": "Describe what you're looking for (\"cat in a box\", \"messy kitchen\") and turn the matches into an album.",
+  "author": "Immich Community Apps",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "entry": "index.html",
+  "engines": { "ica": "^1.0.0", "immich": ">=3.0.0 <5.0.0" },
+  "permissions": {
+    "immich": ["asset.read", "asset.view", "album.read", "album.create", "albumAsset.create"]
+  },
+  "navigation": [
+    { "label": "Search", "path": "/" },
+    { "label": "Recent searches", "path": "/history" }
+  ],
+  "settings": [
+    { "key": "pageSize", "type": "number", "label": "Results per page", "default": 60, "min": 10, "max": 500 },
+    { "key": "tileSize", "type": "select", "label": "Thumbnail size", "default": "medium",
+      "options": [{ "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" }] },
+    { "key": "historyLimit", "type": "number", "label": "Searches to remember", "default": 20, "min": 0, "max": 100 }
+  ]
+}

@@ -38,7 +38,7 @@ export async function setup(env: Record<string, string> = {}) {
     }
     if ((m = url.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/ica-app\.zip$/))) {
       const r = releases.get(m[1]!.toLowerCase())?.find((r) => r.tag === m![2]);
-      return r ? new Response(r.zip) : new Response("nope", { status: 404 });
+      return r ? new Response(r.zip as BodyInit) : new Response("nope", { status: 404 });
     }
     if (url === "https://registry.test/registry.json") return registry ? Response.json(registry) : new Response("", { status: 500 });
     return realFetch(input, init);
@@ -70,7 +70,7 @@ export class Client {
     const h: Record<string, string> = { "x-ica-request": "1", ...headers };
     if (this.cookie) h.cookie = this.cookie;
     let b: BodyInit | undefined;
-    if (body instanceof Uint8Array) { b = body; h["content-type"] = "application/zip"; }
+    if (body instanceof Uint8Array) { b = body as BodyInit; h["content-type"] = "application/zip"; }
     else if (body !== undefined) { b = JSON.stringify(body); h["content-type"] = "application/json"; }
     const res = await this.fetchFn(new Request(`http://ica.test${p}`, { method, headers: h, body: b }));
     const sc = res.headers.get("set-cookie");

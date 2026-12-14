@@ -1,6 +1,7 @@
 import { test } from "node:test";
+import { HOST_API_VERSION } from "../src/services.ts";
 import assert from "node:assert/strict";
-import { validateManifest, checkCompatibility, addedPermissions } from "../src/apps/manifest.ts";
+import { validateManifest, checkCompatibility, addedPermissions } from "@immich-community/manifest";
 import { manifest } from "./helpers.ts";
 
 test("valid manifest passes and is normalised", () => {
@@ -35,10 +36,10 @@ test("settings defaults are type-checked", () => {
 
 test("compatibility checks ica and immich ranges", () => {
   const m = validateManifest(manifest()).manifest!;
-  assert.equal(checkCompatibility(m, "3.4.2").compatible, true);
-  assert.equal(checkCompatibility(m, "5.0.0").compatible, false);
+  assert.equal(checkCompatibility(m, "3.4.2", HOST_API_VERSION).compatible, true);
+  assert.equal(checkCompatibility(m, "5.0.0", HOST_API_VERSION).compatible, false);
   const m2 = validateManifest(manifest({ engines: { ica: "^2.0.0" } })).manifest!;
-  assert.match(checkCompatibility(m2, "3.4.2").reasons[0]!, /host API/);
+  assert.match(checkCompatibility(m2, "3.4.2", HOST_API_VERSION).reasons[0]!, /host API/);
 });
 
 test("addedPermissions detects escalation on update", () => {

@@ -6,3 +6,4 @@ packages:
 minimumReleaseAgeExclude:
   - '@hono/node-server@2.1.12'
   - hono@5.0.3
+  - vite@8.4.3

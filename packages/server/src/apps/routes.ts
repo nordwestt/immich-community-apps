@@ -1,8 +1,8 @@
 import type { Context, Hono } from "hono";
 import { requireSession, type AuthEnv, type Session } from "../auth.ts";
 import { HttpError, ICA_VERSION, HOST_API_VERSION, type Services } from "../services.ts";
-import { checkCompatibility, validateManifest } from "./manifest.ts";
-import { describePermission, isDeniedPath } from "./permissions.ts";
+import { checkCompatibility, validateManifest } from "@immich-community/manifest";
+import { describePermission, isDeniedPath } from "@immich-community/manifest";
 import { deleteAppRow, getApp, listApps, patchApp, removeAppFiles, upsertApp, type AppRecord } from "./store.ts";
 import { getGrant, grantApp, needsConsent, revokeAllGrants, revokeGrant } from "./grants.ts";
 import {
@@ -27,7 +27,7 @@ async function registryOrNull(svc: Services): Promise<Registry | null> {
 }
 
 function summary(svc: Services, a: AppRecord, s: Session, immichVersion: string | null, reg: Registry | null) {
-  const compat = checkCompatibility(a.manifest, immichVersion);
+  const compat = checkCompatibility(a.manifest, immichVersion, HOST_API_VERSION);
   const grant = getGrant(svc, a.id, s.userId);
   const block = blockFor(reg, a.repo);
   return {
@@ -157,7 +157,7 @@ export function mountAppRoutes(app: Hono<AuthEnv>, svc: Services): void {
     const s = c.get("session");
     const { app: a } = usableApp(svc, c.req.param("id"), s);
     const immichVersion = await getImmichVersion(svc);
-    const compat = checkCompatibility(a.manifest, immichVersion);
+    const compat = checkCompatibility(a.manifest, immichVersion, HOST_API_VERSION);
     if (!compat.compatible && !s.isAdmin) throw new HttpError(409, "incompatible", compat.reasons.join("; "), compat.reasons);
     const token = mediaToken(svc, a.id, s.userId);
     return c.json({

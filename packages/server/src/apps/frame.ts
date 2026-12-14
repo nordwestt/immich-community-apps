@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import { mimeOf } from "../mime.ts";
 import type { Services } from "../services.ts";
 import { appDir, getApp } from "./store.ts";
-import type { AppManifest } from "./manifest.ts";
+import type { AppManifest } from "@immich-community/manifest";
 
 /**
  * CSP for every file served from an app bundle. `sandbox` (header-only directive) forces an opaque

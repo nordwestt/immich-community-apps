@@ -1,0 +1,13 @@
+{
+  "name": "@immich-community/manifest",
+  "version": "0.1.0",
+  "description": "Manifest schema, validation and Immich permission metadata for Immich Community Apps",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "publishConfig": { "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } } },
+  "files": ["dist", "ica-app.schema.json"],
+  "scripts": { "build": "tsc -p tsconfig.build.json", "typecheck": "tsc -p ." },
+  "dependencies": { "semver": "^7.7.3" },
+  "devDependencies": { "@types/semver": "^7.7.1", "@types/node": "^24.0.0", "typescript": "^7.0.2" }
+}

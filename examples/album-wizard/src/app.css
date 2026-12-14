@@ -1,0 +1,22 @@
+.intro { margin-top: -6px; }
+.searchbar { margin: 18px 0 14px; }
+.searchbar .search { flex: 1; min-width: 240px; font-size: 1.05rem; padding: 12px 18px; }
+.status { min-height: 40px; margin-bottom: 10px; }
+.grow { flex: 1; }
+.small { font-size: .85rem; }
+.ica-error.inline { padding: 8px 0; text-align: left; }
+.ica-tile .check {
+  position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: rgb(0 0 0 / .35); color: transparent; border: 2px solid #fff; font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .1s;
+}
+.ica-tile:hover .check { opacity: 1; }
+.ica-tile[aria-pressed="true"] .check { opacity: 1; background: var(--ica-primary); color: var(--ica-primary-fg); }
+.more { display: flex; justify-content: center; padding: 20px 0 100px; }
+.actionbar {
+  position: fixed; left: 0; right: 0; bottom: 0; transform: translateY(110%); transition: transform .18s ease;
+  background: var(--ica-bg); border-top: 1px solid var(--ica-border); box-shadow: 0 -6px 24px rgb(0 0 0 / .08);
+}
+.actionbar.open { transform: none; }
+.actionbar .inner { max-width: 1400px; margin: 0 auto; padding: 12px 24px; }
+.actionbar .ica-input { width: 220px; }
+.history { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }

@@ -3,8 +3,8 @@ import path from "node:path";
 import { unzipSync } from "fflate";
 import semver from "semver";
 import { randomToken, sha256 } from "../crypto.ts";
-import { HttpError, type Services } from "../services.ts";
-import { MANIFEST_FILE, addedPermissions, checkCompatibility, isSafeRelPath, validateManifest, type AppManifest, type ValidationResult } from "./manifest.ts";
+import { HttpError, HOST_API_VERSION, type Services } from "../services.ts";
+import { MANIFEST_FILE, addedPermissions, checkCompatibility, isSafeRelPath, validateManifest, type AppManifest, type ValidationResult } from "@immich-community/manifest";
 import { appDir, appsRoot, getApp, pruneVersions, upsertApp, type AppRecord } from "./store.ts";
 
 export const RELEASE_ASSET = "ica-app.zip";
@@ -247,7 +247,7 @@ export function describeStaged(svc: Services, s: Staged, immichVersion: string |
     sha256: s.sha256,
     fileCount: s.fileCount,
     totalBytes: s.totalBytes,
-    compatibility: checkCompatibility(s.manifest, immichVersion),
+    compatibility: checkCompatibility(s.manifest, immichVersion, HOST_API_VERSION),
     existing: existing ? { version: existing.version, source: existing.source, repo: existing.repo } : null,
     addedPermissions: existing ? addedPermissions(existing.manifest, s.manifest) : null,
   };
@@ -256,7 +256,7 @@ export function describeStaged(svc: Services, s: Staged, immichVersion: string |
 export function commitStaged(svc: Services, stagingId: string, opts: { force?: boolean; immichVersion: string | null }): AppRecord {
   const s = staged.get(stagingId);
   if (!s) throw new HttpError(404, "staging_expired", "This install preview expired. Start the install again.");
-  const compat = checkCompatibility(s.manifest, opts.immichVersion);
+  const compat = checkCompatibility(s.manifest, opts.immichVersion, HOST_API_VERSION);
   if (!compat.compatible && !opts.force) throw new HttpError(409, "incompatible", `Incompatible: ${compat.reasons.join("; ")}`, compat.reasons);
   const existing = getApp(svc, s.manifest.id);
   if (existing && existing.source === "github" && s.source === "github" && existing.repo && s.repo && existing.repo.toLowerCase() !== s.repo.toLowerCase()) {

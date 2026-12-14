@@ -29,7 +29,7 @@ export function createApp(svc: Services): Hono<AuthEnv> {
       c.header(
         "Content-Security-Policy",
         "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self'" +
-          (svc.config.devMode ? " http: https:" : "") + "; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+          (svc.config.devMode ? " http: https:" : "") + "; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
       );
     }
   });

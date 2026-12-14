@@ -1,0 +1,23 @@
+{
+  "name": "@immich-community/sdk",
+  "version": "1.0.0",
+  "description": "SDK for building Immich Community Apps",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": ["./style.css"],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./protocol": { "types": "./dist/protocol.d.ts", "default": "./dist/protocol.js" },
+    "./style.css": "./style.css"
+  },
+  "bin": { "ica-app": "./bin/ica-app.js" },
+  "files": ["dist", "bin", "style.css"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc -p .",
+    "test": "node --test 'test/*.test.ts'"
+  },
+  "dependencies": { "@immich-community/manifest": "workspace:*", "fflate": "^0.8.4" },
+  "devDependencies": { "typescript": "^7.0.2", "@types/node": "^24.0.0" }
+}

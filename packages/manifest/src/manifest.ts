@@ -1,5 +1,4 @@
 import semver from "semver";
-import { HOST_API_VERSION } from "../services.ts";
 import { KNOWN_IMMICH_PERMISSIONS, isDeniedPermission } from "./permissions.ts";
 
 export const MANIFEST_FILE = "ica-app.json";
@@ -225,10 +224,10 @@ export interface Compatibility {
   reasons: string[];
 }
 
-export function checkCompatibility(m: AppManifest, immichVersion: string | null): Compatibility {
+export function checkCompatibility(m: AppManifest, immichVersion: string | null, hostApiVersion: string): Compatibility {
   const reasons: string[] = [];
-  if (!semver.satisfies(HOST_API_VERSION, m.engines.ica, { includePrerelease: true })) {
-    reasons.push(`requires ICA host API ${m.engines.ica}, this host provides ${HOST_API_VERSION}`);
+  if (!semver.satisfies(hostApiVersion, m.engines.ica, { includePrerelease: true })) {
+    reasons.push(`requires ICA host API ${m.engines.ica}, this host provides ${hostApiVersion}`);
   }
   if (m.engines.immich && immichVersion && !semver.satisfies(immichVersion, m.engines.immich, { includePrerelease: true })) {
     reasons.push(`requires Immich ${m.engines.immich}, connected server is ${immichVersion}`);
