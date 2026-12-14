@@ -139,3 +139,36 @@ file. Blob storage (`ctx.files`) can be added later behind the same quota model.
 - No SSR is needed, so no SvelteKit adapter is needed.
 
 **Trade-off.** A hand-rolled minimal router (about 50 lines).
+
+## D12. The container starts as root only to fix `/data` ownership, then drops to `node`
+
+**Context.** Found during the Docker test. Bind mounts like `./ica-data` are created root-owned by Docker,
+so a non-root image fails with "unable to open database file". This is the most common self-hosting
+papercut.
+
+**Decision.** The entrypoint `chown`s `/data` and then `su-exec`s to `node`. Users who set `user:` in
+compose skip that step.
+
+**Trade-off.** A tiny root window at startup, in exchange for zero-config persistence.
+
+## D13. The app template lives outside the pnpm workspace
+
+**Decision.** `templates/app-template` uses the published `@immich-community/sdk` version range, exactly
+like a third-party app would.
+
+**Why.** It is verified by packing the SDK and manifest packages and installing the tarballs with npm.
+This catches publishing mistakes, such as `workspace:` ranges or missing `publishConfig`, that a
+workspace link would hide.
+
+## D14. Validation against a real Immich v3.4.2
+
+**Result.** The design was checked end to end against the official Immich v3.4.2 compose stack, without
+the ML container. Confirmed:
+
+- `POST /api/api-keys` with a scoped permission list works from a password session.
+- Immich returns `403 Missing required permission: …` for out-of-scope calls.
+- Album creation and asset addition work through the proxy.
+- Thumbnails stream (`image/webp`) through signed media URLs.
+- Uninstall deletes the key.
+- Smart search with ML disabled returns `400 "Smart search is not enabled"`. Apps should surface that.
+- Thumbnails can 404 for a few seconds after upload, while they are generated.

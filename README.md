@@ -1,0 +1,110 @@
+# Immich Community Apps (ICA)
+
+**One extra container next to [Immich](https://immich.app) that lets you discover, install and use community-built
+apps.** Think HACS, but for Immich, and sandboxed.
+
+![Album Wizard running inside ICA](docs/images/album-wizard.png)
+
+- **Install apps from GitHub** by pasting a repository URL, or pick from a curated registry. You get updates, rollback and compatibility checks.
+- **Least-privilege by design.** Each app gets its *own* Immich API key, scoped to exactly what it asked for and what you approved. Immich itself enforces it.
+- **Sandboxed.** Apps run in an isolated iframe with no network access of their own, no access to your session and no access to the container.
+- **Simple for developers.** An app is a static web app plus a JSON manifest. The SDK is about 3.5 KB gzipped. Use any framework.
+- **Light.** One Node.js container, about 64 MB, with SQLite. No extra database, no container per app, no Immich fork.
+
+> Status: **early MVP** (milestones 1–5 implemented, see below). Not affiliated with the Immich project.
+
+## Install
+
+Add the service to the compose file you use for Immich (full example: [docker-compose.example.yml](docker-compose.example.yml)):
+
+```yaml
+  immich-community-apps:
+    image: ghcr.io/immich-community-apps/ica:latest   # or: build: path/to/this/repo
+    environment:
+      IMMICH_URL: http://immich-server:2283
+    volumes:
+      - ./ica-data:/data
+    ports:
+      - "2284:2284"
+    restart: always
+```
+
+Open `http://<host>:2284` and sign in with your Immich account. Immich administrators can install apps.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `IMMICH_URL` | *(required)* | How ICA reaches Immich (internal URL) |
+| `IMMICH_PUBLIC_URL` | – | Browser URL of Immich, for "Open in Immich" links |
+| `PORT` | `2284` | HTTP port |
+| `ICA_BASE_PATH` | – | Serve under a sub-path, e.g. `/apps` |
+| `GITHUB_TOKEN` | – | Raises the GitHub API limit (60 → 5,000 requests/hour) |
+| `ICA_REGISTRY_URL` | – | JSON index of recommended apps |
+| `ICA_UPDATE_CHECK_HOURS` | `6` | Background update checks (`0` = off) |
+| `ICA_STORAGE_QUOTA_MB` | `5` | Storage per app per user |
+| `ICA_ALLOW_PRERELEASE` | `false` | Offer prerelease versions |
+| `ICA_SECRET` | auto (`/data/secret`) | Key for encrypting stored tokens and signing media URLs |
+| `ICA_DEV_MODE` | `false` | Allow registering app dev servers |
+
+ICA needs outbound HTTPS to GitHub only when installing or updating apps. Read the [security model](docs/security.md) before installing third-party apps.
+
+## Build an app
+
+```bash
+cp -r templates/app-template my-app && cd my-app && npm install && npm run dev
+```
+
+```ts
+import { defineApp } from "@immich-community/sdk";
+
+defineApp({
+  routes: {
+    "/": async (el, ctx) => {
+      const { items } = await ctx.immich.search.smart({ query: "cat in a box" });
+      el.append(...items.map((a) => Object.assign(new Image(), { src: ctx.immich.assets.thumbnailUrl(a.id) })));
+      await ctx.storage.set("lastQuery", "cat in a box");
+    },
+  },
+});
+```
+
+See the **[app developer guide](docs/developing-apps.md)** and the example **[Album Wizard](examples/album-wizard)**.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `packages/server` | Host server: Hono + `node:sqlite`, run directly by Node (no build) |
+| `packages/web` | Host UI shell (Svelte 5) |
+| `packages/sdk` | `@immich-community/sdk`: app SDK, base styles, `ica-app` CLI (validate/pack) |
+| `packages/manifest` | `@immich-community/manifest`: manifest validation, permissions, JSON Schema |
+| `examples/album-wizard` | Example app: natural-language search → album |
+| `templates/app-template` | Starter for new apps, including the release workflow |
+| `dev/mock-immich` | Fake Immich API for tests and local development |
+| `docs/` | [Proposal](docs/proposal.md), [decisions](docs/decisions.md), [research](docs/research), [security](docs/security.md) |
+
+## Develop ICA itself
+
+```bash
+pnpm install
+pnpm --filter @immich-community/sdk build
+PORT=2283 node dev/mock-immich/server.ts            # fake Immich: admin@example.com / admin
+cp .env.example .env && pnpm --filter @ica/server dev  # API on :2284
+pnpm --filter @ica/web dev                          # UI with hot reload on :5180
+pnpm --filter @ica/server test                      # server tests (against the mock)
+```
+
+## Milestones
+
+| # | Milestone | State |
+|---|---|---|
+| 1 | Core: container, web UI, Immich sign-in and status, SQLite | ✅ |
+| 2 | Runtime: manifest, sandboxed frames, SDK and bridge, routing, per-app keys, storage, settings | ✅ |
+| 3 | Management: GitHub install, upload, enable/disable, update and rollback, uninstall, compatibility, registry | ✅ |
+| 4 | Developer experience: SDK docs, template with release workflow, dev mode, CLI, JSON Schema | ✅ |
+| 5 | Album Wizard: smart search → select → create or extend album, history, settings | ✅ |
+
+Next steps and ideas: [proposal §11](docs/proposal.md#11-future-extensions).
+
+## License
+
+Host: AGPL-3.0 (like Immich). SDK and manifest packages: MIT, so apps can use any license.

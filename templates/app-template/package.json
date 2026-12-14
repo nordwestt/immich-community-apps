@@ -1,0 +1,19 @@
+{
+  "name": "my-immich-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && ica-app validate dist",
+    "pack": "npm run build && ica-app pack dist --out ica-app.zip"
+  },
+  "dependencies": {
+    "@immich-community/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^8.4.3"
+  }
+}

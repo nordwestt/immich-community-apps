@@ -1,0 +1,23 @@
+# Push a tag like v1.2.3 (matching "version" in public/ica-app.json) to publish a release
+# with the ica-app.zip asset that Immich Community Apps installs.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx ica-app check-tag "$GITHUB_REF_NAME" dist
+      - run: npx ica-app pack dist --out ica-app.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ica-app.zip
+          generate_release_notes: true

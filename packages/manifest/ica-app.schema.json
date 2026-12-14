@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  "title": "Immich Community App manifest (ica-app.json)",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "version",
+    "engines"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$",
+      "description": "Unique, stable app id. Lowercase letters, digits and dashes."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "version": {
+      "type": "string",
+      "description": "Semver version. Must equal the GitHub release tag (a leading v is allowed in the tag)."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "license": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "icon": {
+      "type": "string",
+      "description": "Relative path to an icon file in the bundle (SVG or PNG)."
+    },
+    "entry": {
+      "type": "string",
+      "default": "index.html",
+      "description": "Relative path to the HTML entry point."
+    },
+    "engines": {
+      "type": "object",
+      "required": [
+        "ica"
+      ],
+      "properties": {
+        "ica": {
+          "type": "string",
+          "description": "Semver range of the ICA host API, e.g. ^1.0.0"
+        },
+        "immich": {
+          "type": "string",
+          "description": "Semver range of supported Immich server versions, e.g. >=3.0.0 <5.0.0"
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "immich": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Immich API key permissions. ICA creates a key with exactly these for each user who approves the app.",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "activity.create",
+                  "activity.delete",
+                  "activity.read",
+                  "activity.statistics",
+                  "activity.update",
+                  "adminConfig.read",
+                  "adminSession.read",
+                  "adminUser.read",
+                  "album.create",
+                  "album.delete",
+                  "album.download",
+                  "album.read",
+                  "album.share",
+                  "album.statistics",
+                  "album.update",
+                  "albumAsset.create",
+                  "albumAsset.delete",
+                  "albumUser.create",
+                  "albumUser.delete",
+                  "albumUser.update",
+                  "archive.read",
+                  "asset.copy",
+                  "asset.delete",
+                  "asset.derive",
+                  "asset.download",
+                  "asset.edit.create",
+                  "asset.edit.delete",
+                  "asset.edit.get",
+                  "asset.read",
+                  "asset.share",
+                  "asset.statistics",
+                  "asset.update",
+                  "asset.upload",
+                  "asset.view",
+                  "assetFile.delete",
+                  "assetFile.download",
+                  "assetFile.read",
+                  "duplicate.delete",
+                  "duplicate.read",
+                  "face.create",
+                  "face.delete",
+                  "face.read",
+                  "face.update",
+                  "folder.read",
+                  "job.create",
+                  "job.read",
+                  "library.create",
+                  "library.delete",
+                  "library.read",
+                  "library.statistics",
+                  "library.update",
+                  "map.read",
+                  "map.search",
+                  "memory.create",
+                  "memory.delete",
+                  "memory.read",
+                  "memory.statistics",
+                  "memory.update",
+                  "memoryAsset.create",
+                  "memoryAsset.delete",
+                  "notification.create",
+                  "notification.delete",
+                  "notification.read",
+                  "notification.update",
+                  "partner.create",
+                  "partner.delete",
+                  "partner.read",
+                  "partner.update",
+                  "person.create",
+                  "person.delete",
+                  "person.merge",
+                  "person.read",
+                  "person.reassign",
+                  "person.statistics",
+                  "person.update",
+                  "plugin.read",
+                  "queue.read",
+                  "queue.update",
+                  "queueJob.create",
+                  "queueJob.delete",
+                  "queueJob.read",
+                  "queueJob.update",
+                  "server.about",
+                  "server.apkLinks",
+                  "server.statistics",
+                  "server.storage",
+                  "server.versionCheck",
+                  "sharedLink.create",
+                  "sharedLink.delete",
+                  "sharedLink.read",
+                  "sharedLink.update",
+                  "stack.create",
+                  "stack.delete",
+                  "stack.read",
+                  "stack.update",
+                  "sync.stream",
+                  "syncCheckpoint.delete",
+                  "syncCheckpoint.read",
+                  "syncCheckpoint.update",
+                  "systemConfig.read",
+                  "systemMetadata.read",
+                  "systemMetadata.update",
+                  "tag.asset",
+                  "tag.create",
+                  "tag.delete",
+                  "tag.read",
+                  "tag.update",
+                  "timeline.download",
+                  "timeline.read",
+                  "user.read",
+                  "userConfig.read",
+                  "userOnboarding.delete",
+                  "userOnboarding.read",
+                  "userOnboarding.update",
+                  "userPreference.read",
+                  "userPreference.update",
+                  "userProfileImage.create",
+                  "userProfileImage.delete",
+                  "userProfileImage.read",
+                  "userProfileImage.update",
+                  "workflow.create",
+                  "workflow.delete",
+                  "workflow.logs",
+                  "workflow.read",
+                  "workflow.update"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-zA-Z]+(\\.[a-zA-Z]+)+$"
+              }
+            ]
+          }
+        },
+        "network": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Extra https origins the app may connect to and load images/media from. Shown to users as a warning.",
+          "items": {
+            "type": "string",
+            "pattern": "^https://(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)+(:\\d{1,5})?$"
+          }
+        }
+      }
+    },
+    "navigation": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "path"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "type",
+          "label"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$"
+          },
+          "type": {
+            "enum": [
+              "string",
+              "number",
+              "boolean",
+              "select"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "default": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "scope": {
+            "enum": [
+              "user",
+              "global"
+            ],
+            "default": "user",
+            "description": "user: each user sets their own value. global: only admins set it."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

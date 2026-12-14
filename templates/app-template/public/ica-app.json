@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  "id": "my-immich-app",
+  "name": "My Immich App",
+  "version": "0.1.0",
+  "description": "A starting point for an Immich Community App.",
+  "author": "Your Name",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "engines": { "ica": "^1.0.0", "immich": ">=3.0.0 <5.0.0" },
+  "permissions": {
+    "immich": ["user.read", "album.read", "asset.view"]
+  },
+  "navigation": [
+    { "label": "Home", "path": "/" },
+    { "label": "About", "path": "/about" }
+  ],
+  "settings": [
+    { "key": "greeting", "type": "string", "label": "Greeting", "default": "Hello" }
+  ]
+}
