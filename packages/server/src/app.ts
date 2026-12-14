@@ -28,8 +28,10 @@ export function createApp(svc: Services): Hono<AuthEnv> {
       c.header("X-Frame-Options", "DENY");
       c.header(
         "Content-Security-Policy",
-        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-src 'self'" +
-          (svc.config.devMode ? " http: https:" : "") + "; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
+          // Dev mode: the shell embeds app dev servers and reads their ica-app.json.
+          (svc.config.devMode ? "frame-src 'self' http: https:; connect-src 'self' http: https:; " : "frame-src 'self'; ") +
+          "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
       );
     }
   });
