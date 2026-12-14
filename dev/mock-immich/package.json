@@ -1,0 +1,9 @@
+{
+  "name": "@ica/mock-immich",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal fake Immich API for tests and local development. Enforces scoped API key permissions.",
+  "main": "server.ts",
+  "scripts": { "dev": "node server.ts" }
+}

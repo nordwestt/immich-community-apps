@@ -1,0 +1,81 @@
+import type { Services } from "../services.ts";
+import { HttpError } from "../services.ts";
+
+export interface RegistryEntry {
+  repo: string;
+  id: string;
+  name: string;
+  description?: string;
+  author?: string;
+  categories?: string[];
+  recommended?: boolean;
+}
+export interface RegistryBlock {
+  repo: string;
+  reason: string;
+  severity: "critical" | "deprecated";
+}
+export interface Registry {
+  apps: RegistryEntry[];
+  blocked: RegistryBlock[];
+  fetchedAt: number;
+  source: string | null;
+}
+
+let cache: Registry | null = null;
+const TTL = 60 * 60 * 1000;
+
+function sanitize(raw: unknown, source: string): Registry {
+  const r = (raw ?? {}) as { apps?: unknown[]; blocked?: unknown[] };
+  const str = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max) : undefined);
+  const apps: RegistryEntry[] = [];
+  for (const a of Array.isArray(r.apps) ? r.apps : []) {
+    const e = a as Record<string, unknown>;
+    const repo = str(e.repo, 200);
+    const id = str(e.id, 48);
+    const name = str(e.name, 60);
+    if (!repo || !id || !name || !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) continue;
+    apps.push({
+      repo, id, name, description: str(e.description), author: str(e.author, 100),
+      categories: Array.isArray(e.categories) ? e.categories.filter((c): c is string => typeof c === "string").slice(0, 5) : [],
+      recommended: e.recommended === true,
+    });
+  }
+  const blocked: RegistryBlock[] = [];
+  for (const b of Array.isArray(r.blocked) ? r.blocked : []) {
+    const e = b as Record<string, unknown>;
+    const repo = str(e.repo, 200);
+    if (!repo) continue;
+    blocked.push({ repo, reason: str(e.reason) ?? "", severity: e.severity === "critical" ? "critical" : "deprecated" });
+  }
+  return { apps, blocked, fetchedAt: Date.now(), source };
+}
+
+export async function getRegistry(svc: Services, force = false): Promise<Registry> {
+  const url = svc.config.registryUrl;
+  if (!url) return { apps: [], blocked: [], fetchedAt: Date.now(), source: null };
+  if (cache && !force && Date.now() - cache.fetchedAt < TTL) return cache;
+  try {
+    const res = await svc.fetch(url, { headers: { "user-agent": "immich-community-apps" }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    cache = sanitize(await res.json(), url);
+    return cache;
+  } catch (e) {
+    if (cache) return cache;
+    throw new HttpError(502, "registry_unavailable", `Could not load the app registry from ${url}: ${(e as Error).message}`);
+  }
+}
+
+export function blockFor(reg: Registry | null, repo: string | null): RegistryBlock | null {
+  if (!reg || !repo) return null;
+  return reg.blocked.find((b) => b.repo.toLowerCase() === repo.toLowerCase()) ?? null;
+}
+
+export function isRecommended(reg: Registry | null, repo: string | null): boolean {
+  if (!reg || !repo) return false;
+  return reg.apps.some((a) => a.recommended && a.repo.toLowerCase() === repo.toLowerCase());
+}
+
+export function _resetRegistryCache(): void {
+  cache = null;
+}
