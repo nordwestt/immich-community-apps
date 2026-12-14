@@ -1,0 +1,23 @@
+# Add this service to the docker-compose.yml you use for Immich (same file, so it joins Immich's network),
+# or save it as docker-compose.override.yml next to it.
+services:
+  immich-community-apps:
+    container_name: immich_community_apps
+    image: ghcr.io/immich-community-apps/ica:latest
+    # build: .   # or build from a checkout of this repository
+    environment:
+      # How ICA reaches Immich from inside Docker (service name of the Immich server container).
+      IMMICH_URL: http://immich-server:2283
+      # Optional: the URL you use for Immich in the browser, for "Open in Immich" links.
+      # IMMICH_PUBLIC_URL: https://photos.example.com
+      # Optional: raises the GitHub API limit from 60 to 5000 requests/hour (a token with no scopes is enough).
+      # GITHUB_TOKEN: github_pat_...
+      # Optional: curated list of apps shown under "Add apps".
+      # ICA_REGISTRY_URL: https://raw.githubusercontent.com/immich-community-apps/registry/main/registry.json
+    volumes:
+      - ./ica-data:/data
+    ports:
+      - "2284:2284"
+    depends_on:
+      - immich-server
+    restart: always

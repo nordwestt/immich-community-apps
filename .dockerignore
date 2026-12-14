@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+data
+examples
+templates
+dev
+docs
+.git
+*.zip
