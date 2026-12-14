@@ -23,6 +23,8 @@
   });
 
   const path = $derived(route.path.split("?")[0]!);
+  // The query string belongs to the app's in-app path (e.g. /apps/x/search?q=cats → "/search?q=cats").
+  const query = $derived(route.path.includes("?") ? route.path.slice(route.path.indexOf("?")) : "");
   const appMatch = $derived(path.match(/^\/apps\/([a-z0-9-]+)(\/.*)?$/));
   const settingsMatch = $derived(path.match(/^\/app-settings\/([a-z0-9-]+)$/));
   const usable = $derived(apps.list.filter((a) => a.enabled));
@@ -85,7 +87,7 @@
     </aside>
     <main>
       {#if appMatch}
-        {#key appMatch[1]}<AppView id={appMatch[1]!} subpath={appMatch[2] ?? "/"} />{/key}
+        {#key appMatch[1]}<AppView id={appMatch[1]!} subpath={(appMatch[2] ?? "/") + query} />{/key}
       {:else if settingsMatch}
         <AppSettings id={settingsMatch[1]!} />
       {:else if path === "/store" && session.user.isAdmin}

@@ -173,7 +173,8 @@ Dialogs and toasts are drawn by the host, outside your frame, and are labelled w
 ### `ctx.router`
 
 `ctx.router.path`, `navigate(path, { replace })` and `onChange(cb)`. Your in-app path is mirrored into
-the host URL (`/apps/<id>/<path>`), so deep links and the back button work. With `defineApp({ routes })`
+the host URL (`/apps/<id>/<path>`), so deep links and the back button work. Query strings are part of the path
+(`/search?q=cats`); route patterns match the part before `?`. With `defineApp({ routes })`
 this is handled for you: routes support `:params` and a `"*"` fallback.
 
 ### `ctx.theme`, `ctx.user`, `ctx.app`, `ctx.host`
