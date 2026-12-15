@@ -50,6 +50,11 @@ const ctx = await connect();
 createRoot(document.getElementById("app")!).render(<App ctx={ctx} />);
 ```
 
+> **TypeScript version for framework apps.** The SDK is built with TypeScript 7, but some framework
+> checkers don't support it yet; `svelte-check`, for one, fails on TypeScript 7. If you use one of those,
+> add `"typescript": "^6.0.0"` to your app's dev dependencies. The SDK's published types work with
+> TypeScript 6. ICA's own Svelte shell (`packages/web`) does the same.
+
 ## How apps run
 
 Your bundle is served from `/app-frame/<id>@<version>/` inside an `<iframe>`. The iframe is
@@ -102,6 +107,7 @@ Request the minimum. Common ones:
 | `asset.read` | Search (smart and metadata), read asset details and EXIF |
 | `asset.view` | Thumbnails via `thumbnailUrl()` |
 | `album.read` / `album.create` / `albumAsset.create` | List albums, create albums, add photos |
+| `album.update` / `albumAsset.delete` | Rename, describe or set an album's cover; remove photos from an album (they stay in the library) |
 | `person.read`, `face.read` | People and faces |
 | `asset.statistics`, `map.read`, `tag.read`, `memory.read` | Stats, map markers, tags, memories |
 
@@ -123,10 +129,17 @@ ctx.immich.search.metadata({ city?, isFavorite?, ... })
 ctx.immich.assets.get(id)
 ctx.immich.assets.thumbnailUrl(id, "thumbnail" | "preview" | "fullsize")         // sync; use in <img src>
 ctx.immich.albums.list() / get(id) / create({ albumName, assetIds? }) / addAssets(albumId, ids)
+ctx.immich.albums.update(albumId, { albumName?, description?, albumThumbnailAssetId? })   // rename, describe, set cover
+ctx.immich.albums.removeAssets(albumId, ids)                                     // photos stay in the library
+ctx.immich.albums.assets(albumId, { page?, size?, order? })                      // one page of photos → { items, total, nextPage }
 ctx.immich.people.list()
 ctx.immich.users.me()
 ctx.immich.server.version()
 ```
+
+Before showing edit controls on a shared album, check the user's role with `albumRole(album, ctx.user.id)`
+(imported from the SDK). It returns `"owner"`, `"editor"`, `"viewer"` or `null`. Owners and editors can add and
+remove photos; only owners can rename, describe or change the cover.
 
 The helpers wrap endpoints Immich marks **Stable**. For everything else use `request()`, and prefer
 Stable endpoints (see the `x-immich-state` field in Immich's OpenAPI spec). Errors are `IcaError` with
@@ -192,6 +205,7 @@ this is handled for you: routes support `:params` and a `"*"` fallback.
    ```bash
    # in the ICA repository
    PORT=2283 node dev/mock-immich/server.ts          # fake Immich (admin@example.com / admin), or use a real one
+   # MOCK_SMART_SEARCH=keyword ...                    # smart search returns only keyword matches, to test "no results"
    IMMICH_URL=http://localhost:2283 ICA_DEV_MODE=true pnpm --filter @ica/server dev
    ```
 2. In your app, run `npm run dev`. The template's Vite config enables CORS, which ICA needs to read

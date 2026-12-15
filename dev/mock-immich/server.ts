@@ -2,13 +2,23 @@
  * A tiny fake of the Immich v3 API surface ICA uses. NOT a full implementation.
  * - Users: admin@example.com / admin (admin), user@example.com / user
  * - Session tokens have every permission; API keys only those they were created with (like Immich).
+ * - Smart search behaves like CLIP: it never comes back empty, it ranks every photo (keyword matches first).
+ *   Pass `{ smartSearch: "keyword" }` (or MOCK_SMART_SEARCH=keyword) to return only keyword matches, so an
+ *   app's "no results" state can be tested.
+ * - Albums support rename/description/cover, removing photos, and sharing roles. To share one in a test,
+ *   push to `album.albumUsers` (`{ userId, role: "editor" | "viewer" }`).
  */
 import http from "node:http";
 import crypto from "node:crypto";
 
 type User = { id: string; email: string; name: string; isAdmin: boolean; password: string };
 type Key = { id: string; secret: string; userId: string; name: string; permissions: string[] };
-type Album = { id: string; albumName: string; description: string; ownerId: string; assetIds: string[]; createdAt: string };
+type AlbumUser = { userId: string; role: "editor" | "viewer" };
+type Album = {
+  id: string; albumName: string; description: string; ownerId: string; assetIds: string[]; createdAt: string;
+  updatedAt?: string; thumbnailAssetId?: string | null; albumUsers?: AlbumUser[];
+};
+export type MockImmichOptions = { smartSearch?: "ranked" | "keyword" };
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
@@ -36,7 +46,8 @@ export const ASSETS = DESCRIPTIONS.map((d, i) => ({
   _desc: d,
 }));
 
-export function createMockImmich() {
+export function createMockImmich(opts: MockImmichOptions = {}) {
+  const smartSearch = opts.smartSearch ?? (process.env.MOCK_SMART_SEARCH === "keyword" ? "keyword" : "ranked");
   const users: User[] = [
     { id: uuid(1), email: "admin@example.com", name: "Admin", isAdmin: true, password: "admin" },
     { id: uuid(2), email: "user@example.com", name: "Regular User", isAdmin: false, password: "user" },
@@ -85,6 +96,27 @@ export function createMockImmich() {
     };
     const m = (method: string, re: RegExp) => req.method === method && re.exec(path);
 
+    // --- album access, as in Immich: owners do everything, editors add/remove photos, viewers only read ---
+    const role = (a: Album) => (a.ownerId === user?.id ? "owner" : (a.albumUsers ?? []).find((u) => u.userId === user?.id)?.role ?? null);
+    const readable = (id: string) => albums.find((a) => a.id === id && role(a) !== null);
+    const editable = (id: string) => albums.find((a) => a.id === id && (role(a) === "owner" || role(a) === "editor"));
+    const touch = (a: Album) => { a.updatedAt = new Date().toISOString(); };
+    const publicUser = (id: string) => {
+      const u = users.find((u) => u.id === id)!;
+      return { id: u.id, email: u.email, name: u.name };
+    };
+    const albumDto = (a: Album) => {
+      const dates = ASSETS.filter((x) => a.assetIds.includes(x.id)).map((x) => x.fileCreatedAt).sort();
+      const albumUsers = (a.albumUsers ?? []).map((u) => ({ user: publicUser(u.userId), role: u.role }));
+      return {
+        id: a.id, albumName: a.albumName, description: a.description, assetCount: a.assetIds.length,
+        albumThumbnailAssetId: a.thumbnailAssetId && a.assetIds.includes(a.thumbnailAssetId) ? a.thumbnailAssetId : (a.assetIds[0] ?? null),
+        createdAt: a.createdAt, updatedAt: a.updatedAt ?? a.createdAt, ownerId: a.ownerId, owner: publicUser(a.ownerId),
+        albumUsers, shared: albumUsers.length > 0, hasSharedLink: false, isActivityEnabled: true, order: "desc",
+        ...(dates.length ? { startDate: dates[0], endDate: dates.at(-1) } : {}),
+      };
+    };
+
     // --- public ---
     if (m("GET", /^\/server\/version$/)) return send(200, { major: 3, minor: 4, patch: 2, prerelease: null, featureLevel: 12 });
     if (m("GET", /^\/server\/ping$/)) return send(200, { res: "pong" });
@@ -125,16 +157,29 @@ export function createMockImmich() {
       const q = String(body.query ?? "").toLowerCase().split(/\W+/).filter((w) => w.length > 2);
       const size = Math.min(Number(body.size ?? 100), 1000);
       const page = Math.max(Number(body.page ?? 1), 1);
-      const scored = ASSETS.map((a) => ({ a, s: q.filter((w) => a._desc.includes(w) || a._desc.includes(w.replace(/s$/, ""))).length }))
-        .filter((x) => x.s > 0 || q.length === 0)
-        .sort((x, y) => y.s - x.s);
+      // Keyword hits first. In "ranked" mode (like real CLIP search) every other photo follows in a stable
+      // pseudo-random order seeded by the query; in "keyword" mode they are dropped.
+      const seed = [...String(body.query ?? "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
+      const scored = ASSETS.map((a, i) => ({ a, hits: q.filter((w) => a._desc.includes(w) || a._desc.includes(w.replace(/s$/, ""))).length, tie: (((i * 2654435761) ^ seed) >>> 0) / 2 ** 32 }))
+        .filter((x) => smartSearch === "ranked" || x.hits > 0 || q.length === 0)
+        .sort((x, y) => y.hits - x.hits || y.tie - x.tie);
       const items = scored.slice((page - 1) * size, page * size).map((x) => strip(x.a));
       return send(200, { albums: { items: [], count: 0, total: 0, facets: [], nextPage: null }, assets: { items, count: items.length, total: scored.length, facets: [], nextPage: page * size < scored.length ? String(page + 1) : null, nextCursor: null } });
     }
     if (m("POST", /^\/search\/metadata$/)) {
       if (!need("asset.read")) return;
-      const items = ASSETS.filter((a) => (body.isFavorite === undefined || a.isFavorite === body.isFavorite) && (!body.city || a.exifInfo.city === body.city)).map(strip);
-      return send(200, { albums: { items: [], count: 0, total: 0, facets: [], nextPage: null }, assets: { items, count: items.length, total: items.length, facets: [], nextPage: null } });
+      let found = ASSETS.filter((a) => (body.isFavorite === undefined || a.isFavorite === body.isFavorite) && (!body.city || a.exifInfo.city === body.city));
+      if (Array.isArray(body.albumIds)) {
+        // Like Immich: a photo must be in every listed album, and the user must be able to read each one.
+        const sets = (body.albumIds as string[]).map((id) => readable(id)?.assetIds);
+        if (sets.some((ids) => !ids)) return fail(400, "Not found or no album.read access");
+        found = found.filter((a) => sets.every((ids) => ids!.includes(a.id)));
+      }
+      found = [...found].sort((x, y) => (body.order === "asc" ? 1 : -1) * x.fileCreatedAt.localeCompare(y.fileCreatedAt));
+      const size = Math.min(Number(body.size ?? 250), 1000);
+      const page = Math.max(Number(body.page ?? 1), 1);
+      const items = found.slice((page - 1) * size, page * size).map(strip);
+      return send(200, { albums: { items: [], count: 0, total: 0, facets: [], nextPage: null }, assets: { items, count: items.length, total: found.length, facets: [], nextPage: page * size < found.length ? String(page + 1) : null } });
     }
 
     // --- assets ---
@@ -153,29 +198,67 @@ export function createMockImmich() {
     }
 
     // --- albums ---
-    const albumDto = (a: Album) => ({ id: a.id, albumName: a.albumName, description: a.description, assetCount: a.assetIds.length, albumThumbnailAssetId: a.assetIds[0] ?? null, createdAt: a.createdAt, albumUsers: [] });
-    if (m("GET", /^\/albums$/)) return need("album.read") && send(200, albums.filter((a) => a.ownerId === user!.id).map(albumDto));
+    if ((r = m("GET", /^\/albums$/))) {
+      if (!need("album.read")) return;
+      // Like Immich: no `shared` → owned and shared-with-me; true → shared ones only; false → owned and not shared.
+      const shared = url.searchParams.get("shared");
+      const list = albums.filter((a) => {
+        const mine = a.ownerId === user!.id;
+        const isShared = (a.albumUsers ?? []).length > 0;
+        if (shared === "true") return isShared && (mine || role(a) !== null);
+        if (shared === "false") return mine && !isShared;
+        return mine || role(a) !== null;
+      });
+      return send(200, list.map(albumDto));
+    }
     if (m("POST", /^\/albums$/)) {
       if (!need("album.create")) return;
       if (!body.albumName) return fail(400, "albumName should not be empty");
-      const a: Album = { id: crypto.randomUUID(), albumName: String(body.albumName), description: String(body.description ?? ""), ownerId: user.id, assetIds: [...((body.assetIds as string[]) ?? [])], createdAt: new Date().toISOString() };
+      const now = new Date().toISOString();
+      const a: Album = { id: crypto.randomUUID(), albumName: String(body.albumName), description: String(body.description ?? ""), ownerId: user.id, assetIds: [...((body.assetIds as string[]) ?? [])], createdAt: now, updatedAt: now, albumUsers: [] };
       albums.push(a);
       return send(201, albumDto(a));
     }
     if ((r = m("GET", /^\/albums\/([^/]+)$/))) {
       if (!need("album.read")) return;
-      const a = albums.find((a) => a.id === r![1] && a.ownerId === user!.id);
-      return a ? send(200, albumDto(a)) : fail(404, "Album not found");
+      const a = readable(r[1]!);
+      return a ? send(200, albumDto(a)) : fail(400, "Not found or no album.read access");
+    }
+    if ((r = m("PATCH", /^\/albums\/([^/]+)$/))) {
+      if (!need("album.update")) return;
+      const a = albums.find((a) => a.id === r![1] && a.ownerId === user!.id); // only the owner may edit album details
+      if (!a) return fail(400, "Not found or no album.update access");
+      if (body.albumThumbnailAssetId !== undefined && !a.assetIds.includes(String(body.albumThumbnailAssetId))) return fail(400, "Invalid album thumbnail");
+      if (typeof body.albumName === "string") a.albumName = body.albumName;
+      if (typeof body.description === "string") a.description = body.description;
+      if (typeof body.albumThumbnailAssetId === "string") a.thumbnailAssetId = body.albumThumbnailAssetId;
+      touch(a);
+      return send(200, albumDto(a));
     }
     if ((r = m("PUT", /^\/albums\/([^/]+)\/assets$/))) {
       if (!need("albumAsset.create")) return;
-      const a = albums.find((a) => a.id === r![1] && a.ownerId === user!.id);
-      if (!a) return fail(404, "Album not found");
+      const a = editable(r[1]!);
+      if (!a) return fail(400, "Not found or no albumAsset.create access");
       const out = ((body.ids as string[]) ?? []).map((id) => {
         if (a.assetIds.includes(id)) return { id, success: false, error: "duplicate" };
         a.assetIds.push(id);
         return { id, success: true };
       });
+      touch(a);
+      return send(200, out);
+    }
+    if ((r = m("DELETE", /^\/albums\/([^/]+)\/assets$/))) {
+      if (!need("albumAsset.delete")) return;
+      const a = editable(r[1]!);
+      if (!a) return fail(400, "Not found or no albumAsset.delete access");
+      const out = ((body.ids as string[]) ?? []).map((id) => {
+        const i = a.assetIds.indexOf(id);
+        if (i < 0) return { id, success: false, error: "not_found" };
+        a.assetIds.splice(i, 1);
+        if (a.thumbnailAssetId === id) a.thumbnailAssetId = null;
+        return { id, success: true };
+      });
+      touch(a);
       return send(200, out);
     }
     if (m("GET", /^\/people$/)) return need("person.read") && send(200, { people: [], total: 0, hidden: 0, hasNextPage: false });

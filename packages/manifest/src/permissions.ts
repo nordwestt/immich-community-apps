@@ -70,11 +70,22 @@ const SPECIAL: Record<string, string> = {
   "asset.update": "Change metadata of your photos (favorite, description, date, location…)",
   "album.create": "Create albums",
   "albumAsset.create": "Add photos to albums",
-  "albumAsset.delete": "Remove photos from albums",
+  "albumAsset.delete": "Remove photos from albums (the photos themselves are kept)",
+  "memoryAsset.delete": "Remove photos from memories (the photos themselves are kept)",
   "server.statistics": "See server-wide statistics for all users (admin only)",
 };
 
 export const SENSITIVE = new Set(["asset.delete", "asset.download", "album.delete", "album.share", "sharedLink.create", "person.merge", "adminUser.read", "systemConfig.read", "partner.create"]);
+
+/**
+ * `.delete` permissions that only remove a link and destroy nothing: the photo stays in the library and can be
+ * added back. Every other `.delete` counts as sensitive, so new Immich permissions default to the cautious side.
+ */
+const REVERSIBLE_DELETES = new Set(["albumAsset.delete", "memoryAsset.delete"]);
+
+export function isSensitivePermission(p: string): boolean {
+  return SENSITIVE.has(p) || (p.endsWith(".delete") && !REVERSIBLE_DELETES.has(p));
+}
 
 export function describePermission(p: string): { permission: string; description: string; sensitive: boolean } {
   let description = SPECIAL[p];
@@ -85,5 +96,5 @@ export function describePermission(p: string): { permission: string; description
     const v = ACTIONS[verb] ?? verb;
     description = `${v[0]!.toUpperCase()}${v.slice(1)} ${NOUNS[noun] ?? noun}`;
   }
-  return { permission: p, description, sensitive: SENSITIVE.has(p) || p.endsWith(".delete") };
+  return { permission: p, description, sensitive: isSensitivePermission(p) };
 }

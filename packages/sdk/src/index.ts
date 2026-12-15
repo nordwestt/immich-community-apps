@@ -1,8 +1,18 @@
 import { PROTOCOL_VERSION, type Events, type InitContext, type Methods, type RpcEvent, type RpcResponse, type ThemeInfo, type ImmichResponse, type StorageOp } from "./protocol.ts";
-import type { Album, Asset, BulkIdResult, MetadataSearchParams, Person, SearchResult, ServerVersion, SmartSearchParams, ThumbnailSize, User } from "./immich-types.ts";
+import type { Album, Asset, BulkIdResult, MetadataSearchParams, Person, SearchResult, ServerVersion, SmartSearchParams, ThumbnailSize, UpdateAlbumParams, User } from "./immich-types.ts";
 
 export type * from "./immich-types.ts";
 export type { ThemeInfo, InitContext } from "./protocol.ts";
+
+/**
+ * The current user's role in an album: "owner", "editor" or "viewer", or null if the album isn't shared with them.
+ * Owners can do everything; editors can add and remove photos but not rename, describe or change the cover;
+ * viewers can only look. Pass `ctx.user.id`.
+ */
+export function albumRole(album: Pick<Album, "ownerId" | "albumUsers">, userId: string): "owner" | "editor" | "viewer" | null {
+  if (album.ownerId === userId) return "owner";
+  return album.albumUsers?.find((u) => u.user.id === userId)?.role ?? null;
+}
 
 /** Error thrown by every SDK call. `code` is stable; `status` is the HTTP status when it came from Immich or the host. */
 export class IcaError extends Error {
@@ -58,7 +68,14 @@ export interface ImmichApi {
     list(opts?: { shared?: boolean }): Promise<Album[]>;
     get(id: string): Promise<Album>;
     create(params: { albumName: string; description?: string; assetIds?: string[] }): Promise<Album>;
+    /** Requires `albumAsset.create`. */
     addAssets(albumId: string, assetIds: string[]): Promise<BulkIdResult[]>;
+    /** Remove photos from an album; the photos stay in the library. Requires `albumAsset.delete`. */
+    removeAssets(albumId: string, assetIds: string[]): Promise<BulkIdResult[]>;
+    /** Rename, change the description or set the cover. Requires `album.update`, and only the album's owner may do it. */
+    update(albumId: string, params: UpdateAlbumParams): Promise<Album>;
+    /** One page of an album's photos (via metadata search, so it scales to large albums). Requires `asset.read`. */
+    assets(albumId: string, opts?: { page?: number; size?: number; order?: "asc" | "desc"; withExif?: boolean }): Promise<SearchResult>;
   };
   people: { list(opts?: { withHidden?: boolean; page?: number; size?: number }): Promise<{ people: Person[]; total: number }> };
   users: { me(): Promise<User> };
@@ -243,6 +260,9 @@ function createContext(bridge: Bridge, init: InitContext): AppContext {
       get: (id) => request("GET", `/albums/${encodeURIComponent(id)}`),
       create: (params) => request("POST", "/albums", { body: params }),
       addAssets: (albumId, ids) => request("PUT", `/albums/${encodeURIComponent(albumId)}/assets`, { body: { ids } }),
+      removeAssets: (albumId, ids) => request("DELETE", `/albums/${encodeURIComponent(albumId)}/assets`, { body: { ids } }),
+      update: (albumId, params) => request("PATCH", `/albums/${encodeURIComponent(albumId)}`, { body: params }),
+      assets: async (albumId, o = {}) => searchResult(await request("POST", "/search/metadata", { body: { ...o, albumIds: [albumId] } })),
     },
     people: { list: (o = {}) => request("GET", "/people", { query: o }) },
     users: { me: () => request("GET", "/users/me") },

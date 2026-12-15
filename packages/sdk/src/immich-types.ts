@@ -24,6 +24,13 @@ export interface Asset {
   [k: string]: unknown;
 }
 
+export type AlbumUserRole = "editor" | "viewer";
+
+export interface AlbumUser {
+  user: User;
+  role: AlbumUserRole;
+}
+
 export interface Album {
   id: string;
   albumName: string;
@@ -31,7 +38,30 @@ export interface Album {
   assetCount: number;
   albumThumbnailAssetId: string | null;
   createdAt: string;
+  /** Changes when the album's name, description, cover or photos change. */
+  updatedAt: string;
+  ownerId: string;
+  owner: User;
+  /** People the album is shared with (the owner is not listed). Use `albumRole()` to tell whether the current user can edit. */
+  albumUsers: AlbumUser[];
+  shared: boolean;
+  hasSharedLink: boolean;
+  isActivityEnabled?: boolean;
+  order?: "asc" | "desc";
+  /** Date of the oldest and newest photo; missing when the album is empty. */
+  startDate?: string;
+  endDate?: string;
   [k: string]: unknown;
+}
+
+/** Body of PATCH /api/albums/:id. Every field is optional; only the ones you pass change. */
+export interface UpdateAlbumParams {
+  albumName?: string;
+  description?: string;
+  /** Cover photo. Must be a photo in the album. */
+  albumThumbnailAssetId?: string;
+  isActivityEnabled?: boolean;
+  order?: "asc" | "desc";
 }
 
 export interface SearchResult {

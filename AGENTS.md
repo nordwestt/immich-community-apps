@@ -57,6 +57,7 @@ pnpm --filter @ica/web dev                 # UI on :5180
   edit an existing migration.
 - The web shell uses Svelte 5 runes. Shared state lives in `src/lib/state.svelte.ts`, and API calls go
   through `src/lib/api.ts` (it prefixes the base path). `svelte-check` must report 0 errors and 0 warnings.
+  `packages/web` stays on TypeScript 6 because `svelte-check` doesn't support TypeScript 7 yet; don't bump it.
 - Changes to `packages/sdk/src/protocol.ts` change the host API. Keep them backward compatible within
   `HOST_API_VERSION` 1.x (`packages/server/src/services.ts`) and update `docs/developing-apps.md`.
 
