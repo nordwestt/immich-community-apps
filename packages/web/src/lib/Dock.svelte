@@ -34,6 +34,7 @@
     });
   }
   function onMove(e: PointerEvent) {
+    if (drag?.moved) return;
     if (!canMagnify || e.pointerType !== "mouse" || menu) return;
     if (!Object.keys(centers).length) measure();
     const next: Record<string, number> = {};
@@ -49,6 +50,45 @@
     scheduleHide();
   }
   const size = (k: string) => Math.round(BASE * (scales[k] ?? 1));
+
+  // ------------------------------------------------------------ drag to move left/right
+  // Press anywhere on the dock and drag sideways; a short press still clicks as usual.
+  let offset = $state(Number(localStorage.getItem("ica-dock-x")) || 0);
+  let drag: { id: number; x: number; from: number; moved: boolean } | null = null;
+  let dragging = $state(false);
+  function clamp(x: number) {
+    const max = Math.max(0, (innerWidth - (dockEl?.offsetWidth ?? 0)) / 2 - 10);
+    return Math.round(Math.min(max, Math.max(-max, x)));
+  }
+  function dragStart(e: PointerEvent) {
+    if (e.button !== 0 || menu) return;
+    drag = { id: e.pointerId, x: e.clientX, from: offset, moved: false };
+  }
+  function dragMove(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 6) return;
+      drag.moved = dragging = true;
+      scales = {};
+      dockEl?.setPointerCapture(e.pointerId); // keep receiving moves over app iframes
+    }
+    offset = clamp(drag.from + dx);
+  }
+  function dragEnd(e: PointerEvent) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) {
+      localStorage.setItem("ica-dock-x", String(offset));
+      centers = {};
+      // Swallow the click that follows the release so dragging off an icon doesn't open it.
+      addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
+      setTimeout(() => (dragging = false));
+    }
+    drag = null;
+  }
+  function onResize() {
+    offset = clamp(offset);
+  }
 
   // ------------------------------------------------------------ click, bounce, menus
   let bouncing = $state<string | null>(null);
@@ -110,7 +150,7 @@
   const initial = $derived((session.user?.name ?? "?").trim().slice(0, 1).toUpperCase());
 </script>
 
-<svelte:window onpointerdown={onWindowPointer} onkeydown={onKey} />
+<svelte:window onpointerdown={onWindowPointer} onkeydown={onKey} onresize={onResize} />
 
 {#snippet glyph(key: string)}
   {#if key === "home"}
@@ -157,7 +197,9 @@
 {/if}
 
 <nav class="dock-wrap" class:hidden aria-label="Dock" onpointerenter={show} onpointerleave={onLeave} onfocusin={show} onfocusout={scheduleHide}>
-  <div class="dock" bind:this={dockEl} onpointermove={onMove} role="toolbar" tabindex="-1">
+  <div class="dock" class:dragging bind:this={dockEl} style="transform:translateX({offset}px)" role="toolbar" tabindex="-1"
+    onpointermove={(e) => { dragMove(e); onMove(e); }} onpointerdown={dragStart} onpointerup={dragEnd} onpointercancel={dragEnd}
+    ondragstart={(e) => e.preventDefault()}>
     {@render tile(items[0]!, null)}
     {#if usable.length}<span class="sep"></span>{/if}
     {#each usable as a (a.id)}
@@ -200,14 +242,17 @@
 </nav>
 
 <style>
-  .dock-wrap { position: fixed; left: 0; right: 0; bottom: 10px; z-index: 900; display: flex; justify-content: center; pointer-events: none;
+  .dock-wrap { position: fixed; left: 0; right: 0; bottom: 10px; z-index: 950; display: flex; justify-content: center; pointer-events: none;
     transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), opacity .25s; }
   .dock-wrap.hidden { transform: translateY(calc(100% + 16px)); opacity: 0; }
-  .hotzone { position: fixed; left: 0; right: 0; bottom: 0; height: 8px; z-index: 899; }
+  .hotzone { position: fixed; left: 0; right: 0; bottom: 0; height: 8px; z-index: 949; }
   .dock { pointer-events: auto; display: flex; align-items: flex-end; gap: 6px; padding: 7px 10px 9px; max-width: calc(100vw - 20px); overflow: visible;
     border-radius: 24px; border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
     background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7);
-    box-shadow: 0 10px 40px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .25); }
+    box-shadow: 0 10px 40px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .25);
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .dock.dragging, .dock.dragging .tile { cursor: grabbing; }
+  .dock.dragging .label { display: none; }
   .slot { position: relative; display: flex; flex-direction: column; align-items: center; }
   .tile { display: block; position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; line-height: 0;
     transition: transform .12s; -webkit-tap-highlight-color: transparent; }

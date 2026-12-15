@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { setUnauthenticatedHandler } from "./lib/api.ts";
-  import { layout, loadApps, loadSession, loadStatus, navigate, route, session } from "./lib/state.svelte.ts";
+  import { loadApps, loadSession, loadStatus, navigate, route, session } from "./lib/state.svelte.ts";
   import Overlays from "./lib/Overlays.svelte";
   import Dock from "./lib/Dock.svelte";
   import Login from "./pages/Login.svelte";
@@ -39,7 +39,7 @@
 {:else if !session.user || path === "/login"}
   <Login />
 {:else}
-  <div class="shell" class:autohide={layout.dockAutoHide}>
+  <div class="shell">
     <main class:frame={!!appMatch}>
       {#if appMatch}
         {#key appMatch[1]}<AppView id={appMatch[1]!} subpath={(appMatch[2] ?? "/") + query} />{/key}
@@ -62,11 +62,8 @@
 
 <style>
   .center { display: grid; place-items: center; height: 100%; }
-  /* Space kept free under pages so the dock never covers content (apps get the full height when it auto-hides). */
-  .shell { --dock-space: 92px; position: relative; height: 100%; background: var(--wallpaper); }
-  .shell.autohide { --dock-space: 0px; }
-  main { position: absolute; inset: 0 0 var(--dock-space) 0; overflow: auto; }
-  main:not(.frame) { padding-bottom: 12px; }
-  .shell.autohide main:not(.frame) { padding-bottom: 96px; }
-  @media (max-width: 760px) { .shell { --dock-space: 78px; } }
+  /* Pages take the full window and the dock floats over them; plain pages get bottom padding so their end can scroll clear of it. */
+  .shell { position: relative; height: 100%; background: var(--wallpaper); }
+  main { position: absolute; inset: 0; overflow: auto; }
+  main:not(.frame) { padding-bottom: 96px; }
 </style>
