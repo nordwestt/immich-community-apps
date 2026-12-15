@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { api } from "./api.ts";
+  import { api, url } from "./api.ts";
   import AppIcon from "./AppIcon.svelte";
   import { apps, layout, navigate, route, session, setDockAutoHide, setTheme, status, theme, toast, toggleFullscreen } from "./state.svelte.ts";
 
   const BASE = matchMedia("(max-width: 760px)").matches ? 42 : 50; // icon size at rest, px
   const MAG = 0.6; // extra scale for the icon right under the pointer
   const REACH = 130; // px from the pointer at which magnification fades out
+  const ACTIVE = 1.12; // the current page's icon is a little bigger
 
   const path = $derived(route.path.split("?")[0]!);
   const appMatch = $derived(path.match(/^\/(?:apps|app-settings)\/([a-z0-9-]+)/));
@@ -50,6 +51,7 @@
     scheduleHide();
   }
   const size = (k: string) => Math.round(BASE * (scales[k] ?? 1));
+  const meSize = $derived(Math.round(size("me") * (path === "/settings" ? ACTIVE : 1)));
 
   // ------------------------------------------------------------ drag to move left/right
   // Press anywhere on the dock and drag sideways; a short press still clicks as usual.
@@ -176,6 +178,7 @@
   }
   const hidden = $derived(layout.dockAutoHide && !peek && !menu);
 
+  let avatarFailed = $state(false); // no Immich profile picture: show the initial instead
   const initial = $derived((session.user?.name ?? "?").trim().slice(0, 1).toUpperCase());
 </script>
 
@@ -188,7 +191,7 @@
 {/snippet}
 
 {#snippet tile(it: Item, iconSrc: string | null)}
-  {@const s = size(it.key)}
+  {@const s = Math.round(size(it.key) * (it.active ? ACTIVE : 1))}
   <div class="slot" data-key={it.key}>
     <a href={it.href} class="tile" class:bounce={bouncing === it.key} aria-label={it.label} aria-current={it.active ? "page" : undefined}
        onclick={(e) => open(it, e)} oncontextmenu={(e) => context(it, e)}>
@@ -239,8 +242,11 @@
       {@render tile(it, null)}
     {/each}
     <div class="slot" data-key="me">
-      <button class="tile" aria-label="Account" aria-haspopup="menu" aria-expanded={menu === "me"} onclick={() => (menu = menu === "me" ? null : "me")}>
-        <span class="avatar" style="width:{size('me')}px;height:{size('me')}px">{initial}</span>
+      <button class="tile" class:raised={path === "/settings"} aria-label="Account" aria-haspopup="menu" aria-expanded={menu === "me"} onclick={() => (menu = menu === "me" ? null : "me")}>
+        <span class="avatar" style="width:{meSize}px;height:{meSize}px">
+          {#if !avatarFailed}<img src={url(`/api/auth/me/avatar?u=${session.user?.id}`)} alt="" draggable="false" onerror={() => (avatarFailed = true)} />{/if}
+          {initial}
+        </span>
         {#if immichDown}<span class="count bad" title="Immich unreachable">!</span>{/if}
       </button>
       {#if menu !== "me"}<span class="label">{session.user?.name}{#if immichDown} · Immich unreachable{/if}</span>{/if}
@@ -284,7 +290,9 @@
   .dock.dragging .label { display: none; }
   .slot { position: relative; display: flex; flex-direction: column; align-items: center; }
   .tile { display: block; position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; line-height: 0;
-    transition: transform .12s; -webkit-tap-highlight-color: transparent; }
+    transition: transform .12s, translate .25s cubic-bezier(.3, 1.4, .5, 1); -webkit-tap-highlight-color: transparent; }
+  /* The current page's icon sits a little higher than the rest. */
+  .tile[aria-current="page"], .tile.raised { translate: 0 -6px; }
   .tile:hover { text-decoration: none; }
   .tile:active { transform: scale(.92); }
   .tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
@@ -295,9 +303,14 @@
 
   .sys { display: grid; place-items: center; color: #fff; }
   .sys svg { width: 52%; height: 52%; }
-  .sys.home { background: linear-gradient(145deg, #ff9a6b, #f5576c 55%, #a63ff0); }
-  .avatar { display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 20px; line-height: 1;
+  /* Night sky: four-point sparkles and a few pinprick stars over a deep blue-black. */
+  .sys.home { background:
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><path id='s' fill='white' d='M0-1C.12-.12.12-.12 1 0C.12.12.12.12 0 1C-.12.12-.12.12-1 0C-.12-.12-.12-.12 0-1Z'/></defs><use href='%23s' transform='translate(26 27) scale(8.5)' opacity='1'/><use href='%23s' transform='translate(75 19) scale(4.5)' opacity='0.9'/><use href='%23s' transform='translate(77 73) scale(6.5)' opacity='1'/><use href='%23s' transform='translate(19 79) scale(3.5)' opacity='0.85'/><use href='%23s' transform='translate(57 50) scale(3)' opacity='0.75'/><circle cx='58' cy='11' r='1.3' fill='white' opacity='0.8'/><circle cx='41' cy='69' r='1.1' fill='white' opacity='0.7'/><circle cx='89' cy='45' r='1.3' fill='white' opacity='0.8'/><circle cx='10' cy='50' r='1' fill='white' opacity='0.6'/><circle cx='52' cy='90' r='1.1' fill='white' opacity='0.7'/><circle cx='36' cy='40' r='0.8' fill='white' opacity='0.5'/></svg>") center / 100% 100% no-repeat,
+      radial-gradient(ellipse at 30% 20%, rgb(90 110 200 / .35), transparent 65%),
+      linear-gradient(160deg, #1a1f3a, #07080f 70%); }
+  .avatar { position: relative; overflow: hidden; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 20px; line-height: 1;
     background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 50%, #e05fd0)); }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
   .count { position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ff3b30; color: #fff;
     font-size: .72rem; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
@@ -334,6 +347,7 @@
     .dock-wrap { bottom: 6px; }
     .dock { gap: 4px; padding: 6px 8px 7px; }
     .label { display: none; }
+    .tile[aria-current="page"], .tile.raised { translate: 0 -4px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .dock-wrap, .tile :global(.app-icon), .sys, .avatar { transition: none; }

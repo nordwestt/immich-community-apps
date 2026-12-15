@@ -100,6 +100,18 @@ export function createApp(svc: Services): Hono<AuthEnv> {
     });
   });
 
+  // The signed-in user's Immich profile picture, for the dock's account button. 404 when they haven't set one.
+  app.get("/api/auth/me/avatar", requireSession(svc), async (c) => {
+    const s = c.get("session");
+    const res = await svc.immich.request(immichAuthOf(s), "GET", `/users/${encodeURIComponent(s.userId)}/profile-image`, { headers: { accept: "image/*" } });
+    if (!res.ok) return c.body(null, 404);
+    const type = res.headers.get("content-type") ?? "";
+    if (!/^image\/(jpeg|webp|png|avif)$/.test(type.split(";")[0]!.trim())) return c.body(null, 415);
+    return new Response(res.body, {
+      headers: { "content-type": type, "cache-control": "private, max-age=3600", "content-security-policy": "default-src 'none'; sandbox" },
+    });
+  });
+
   mountAppRoutes(app as unknown as Hono<AuthEnv>, svc);
 
   app.all("/api/*", () => {
