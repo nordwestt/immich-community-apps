@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#4250af"/><g fill="#fff"><rect x="14" y="14" width="15" height="15" rx="4"/><rect x="35" y="14" width="15" height="15" rx="4" opacity=".75"/><rect x="14" y="35" width="15" height="15" rx="4" opacity=".75"/><path d="M42.5 35v15M35 42.5h15" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b55c4"/><stop offset="1" stop-color="#2b2f7a"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc56b"/><stop offset=".6" stop-color="#ff8a7a"/><stop offset="1" stop-color="#e8679c"/></linearGradient>
+    <g id="scene">
+      <rect x="8" y="8" width="48" height="48" fill="url(#sky)"/>
+      <circle cx="44.5" cy="19" r="5.5" fill="#fff4cf"/>
+      <path d="M8 38 21 22l9 10 11-7 15 15v16H8z" fill="#8a5fd6"/>
+      <path d="M8 46l11-9 11 8 12-10 14 11v10H8z" fill="#4a2f9e"/>
+    </g>
+    <clipPath id="tl"><rect x="10" y="10" width="20.5" height="20.5" rx="5"/></clipPath>
+    <clipPath id="tr"><rect x="33.5" y="10" width="20.5" height="20.5" rx="5"/></clipPath>
+    <clipPath id="bl"><rect x="10" y="33.5" width="20.5" height="20.5" rx="5"/></clipPath>
+    <clipPath id="br"><rect x="33.5" y="33.5" width="20.5" height="20.5" rx="5"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <use href="#scene" clip-path="url(#tl)"/>
+  <use href="#scene" clip-path="url(#bl)"/>
+  <use href="#scene" clip-path="url(#br)"/>
+  <g transform="translate(2.5 -2.5) rotate(10 43.75 20.25)">
+    <rect x="33.5" y="11.5" width="20.5" height="20.5" rx="5" fill="#15173f" opacity=".35"/>
+    <use href="#scene" clip-path="url(#tr)"/>
+  </g>
+</svg>

@@ -115,8 +115,6 @@
 {#snippet glyph(key: string)}
   {#if key === "home"}
     <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">{#each [5, 12, 19] as y}{#each [5, 12, 19] as x}<circle cx={x} cy={y} r="2.3" />{/each}{/each}</g></svg>
-  {:else if key === "store"}
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5 17 17.5M14.5 4.5 7 17.5M4 14h7M14 14h6" /></svg>
   {/if}
 {/snippet}
 
@@ -127,6 +125,8 @@
        onclick={(e) => open(it, e)} oncontextmenu={(e) => context(it, e)}>
       {#if it.key.startsWith("app:")}
         <AppIcon name={it.label} src={iconSrc} size={s} />
+      {:else if it.key === "store"}
+        <img class="sys" src="./store-icon.svg" alt="" style="width:{s}px;height:{s}px;border-radius:{s * 0.24}px" />
       {:else}
         <span class="sys {it.key}" style="width:{s}px;height:{s}px;border-radius:{s * 0.24}px">{@render glyph(it.key)}</span>
       {/if}
@@ -222,7 +222,6 @@
   .sys { display: grid; place-items: center; color: #fff; }
   .sys svg { width: 52%; height: 52%; }
   .sys.home { background: linear-gradient(145deg, #ff9a6b, #f5576c 55%, #a63ff0); }
-  .sys.store { background: linear-gradient(160deg, #39c6ff, #2a62f0); }
   .avatar { display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 20px; line-height: 1;
     background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 50%, #e05fd0)); }
 

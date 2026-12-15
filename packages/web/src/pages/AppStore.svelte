@@ -5,6 +5,8 @@
   import InstallPreview from "../lib/InstallPreview.svelte";
   import AppIcon from "../lib/AppIcon.svelte";
   import PermissionList from "../lib/PermissionList.svelte";
+  import AppDetails from "../lib/AppDetails.svelte";
+  import { ago, compact, day } from "../lib/format.ts";
 
   let { tab }: { tab: "discover" | "installed" | "updates" } = $props();
 
@@ -52,15 +54,7 @@
   const recommended = $derived(shown.filter((a) => a.recommended));
   const community = $derived(shown.filter((a) => !a.recommended));
 
-  const compact = new Intl.NumberFormat(undefined, { notation: "compact" });
-  const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-  const rel = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  function ago(iso: string): string {
-    const days = Math.round((Date.parse(iso) - Date.now()) / 86_400_000);
-    if (Math.abs(days) < 31) return rel.format(days, "day");
-    if (Math.abs(days) < 365) return rel.format(Math.round(days / 30), "month");
-    return rel.format(Math.round(days / 365), "year");
-  }
+  let details = $state<RegistryApp | null>(null);
 
   onMount(async () => {
     try {
@@ -160,6 +154,7 @@
   {@const mine = byRepo.get(r.repo.toLowerCase())}
   {@const perms = r.permissions ?? []}
   <div class="card shelf">
+    <button class="hit" aria-label={`About ${r.name}`} onclick={() => (details = r)}></button>
     <AppIcon name={r.name} src={mine?.iconUrl ?? r.icon ?? null} size={64} />
     <div class="info">
       <div class="row tight"><strong>{r.name}</strong>{#if r.version}<span class="muted small">v{r.version}</span>{/if}</div>
@@ -179,7 +174,7 @@
           {#each r.categories as c}<span class="badge info">{c}</span>{/each}
         </div>
       {/if}
-      <a class="small repo" href={`https://github.com/${r.repo}`} target="_blank" rel="noreferrer">{r.repo}</a>
+      <span class="small repo">{r.repo}</span>
     </div>
     <div class="cta">
       {#if mine?.updateAvailable}<button class="get" disabled={!!busy} onclick={() => update(mine.id)}>Update</button>
@@ -192,9 +187,7 @@
 
 <div class="page store">
   <header class="hero">
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5 17 17.5M14.5 4.5 7 17.5M4 14h7M14 14h6" /></svg>
-    </div>
+    <img class="logo" src="./store-icon.svg" alt="" width="64" height="64" />
     <div>
       <h1>App Store</h1>
       <p class="muted m0">Find community apps for your Immich library, and keep the ones you have fresh.</p>
@@ -340,6 +333,12 @@
   {/if}
 </div>
 
+{#if details}
+  {@const d = details}
+  <AppDetails app={d} mine={byRepo.get(d.repo.toLowerCase())} busy={busy === `repo:${d.repo}` || busy === byRepo.get(d.repo.toLowerCase())?.id}
+    onget={() => { details = null; void check(d.repo); }} onupdate={(id) => { details = null; void update(id); }} onclose={() => (details = null)} />
+{/if}
+
 {#if preview}
   <InstallPreview {preview} onclose={() => (preview = null)} ondone={(id) => navigate(`/apps/${id}`)} />
 {/if}
@@ -348,9 +347,7 @@
   .store { display: flex; flex-direction: column; gap: 18px; max-width: 1000px; margin: 0 auto; }
   .hero { display: flex; gap: 16px; align-items: center; padding-top: 8px; }
   .hero h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
-  .logo { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; color: #fff; flex: none;
-    background: linear-gradient(160deg, #39c6ff, #2a62f0); box-shadow: 0 8px 24px rgb(42 98 240 / .35); }
-  .logo svg { width: 34px; height: 34px; }
+  .logo { flex: none; border-radius: 15px; box-shadow: 0 8px 24px rgb(30 40 90 / .18); }
   .tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px); }
   .tabs a { padding: 7px 16px; border-radius: 999px; color: var(--muted); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
   .tabs a:hover { text-decoration: none; color: var(--fg); }
@@ -365,13 +362,16 @@
   .stats { gap: 12px; }
   .stat { display: inline-flex; align-items: center; gap: 3px; }
   .stat svg { width: 13px; height: 13px; }
-  .shelf { display: flex; gap: 14px; align-items: center; padding: 14px; transition: transform .15s, box-shadow .15s; }
+  .shelf { position: relative; display: flex; gap: 14px; align-items: center; padding: 14px; transition: transform .15s, box-shadow .15s; }
+  /* The whole card opens the details sheet; the Get/Open button sits above this layer. */
+  .hit { position: absolute; inset: 0; border: 0; padding: 0; background: none; border-radius: inherit; cursor: pointer; z-index: 1; }
+  .hit:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .shelf:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgb(0 0 0 / .08); }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .repo { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tight { gap: 6px; }
-  .cta { flex: none; }
+  .cta { flex: none; position: relative; z-index: 2; }
   /* App-store style pill buttons */
   .get { display: inline-block; min-width: 72px; text-align: center; padding: 5px 16px; border-radius: 999px; border: 0; cursor: pointer;
     font: inherit; font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em;

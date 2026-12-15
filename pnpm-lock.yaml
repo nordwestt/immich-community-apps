@@ -243,6 +243,9 @@ importers:
 
   packages/web:
     devDependencies:
+      '@immich-community-apps/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@immich-community-apps/sdk':
         specifier: workspace:*
         version: link:../sdk
