@@ -235,7 +235,7 @@ test("home photos: random timeline images from the user's own library, served th
   const c = await t.client().login("user@example.com");
   const r = await c.json("GET", "/api/home/photos");
   assert.equal(r.status, 200);
-  assert.equal(r.body.photos.length, 4);
+  assert.equal(r.body.photos.length, 9);
   const img = await c.req("GET", `/api/home/photos/${r.body.photos[0]}`);
   assert.equal(img.status, 200);
   assert.match(img.headers.get("content-type")!, /^image\//);

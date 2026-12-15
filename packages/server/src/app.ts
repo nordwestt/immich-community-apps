@@ -77,7 +77,7 @@ export function createApp(svc: Services): Hono<AuthEnv> {
   app.get("/api/home/photos", requireSession(svc), async (c) => {
     try {
       const items = await svc.immich.json<{ id: string }[]>(immichAuthOf(c.get("session")), "POST", "/search/random", {
-        size: 4, type: "IMAGE", visibility: "timeline", withDeleted: false,
+        size: 9, type: "IMAGE", visibility: "timeline", withDeleted: false,
       });
       return c.json({ photos: (Array.isArray(items) ? items : []).map((a) => a.id).filter((id) => ASSET_ID.test(id)) });
     } catch {
