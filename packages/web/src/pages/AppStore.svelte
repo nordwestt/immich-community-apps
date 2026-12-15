@@ -78,6 +78,15 @@
     }
   }
 
+  // Keep the details sheet open (its Get button shows "…") while the release downloads, and only swap it for
+  // the install preview once that is ready. On failure stay on the sheet and toast the error: the page's error
+  // banner sits behind the modal, usually scrolled out of view.
+  async function getFromDetails(r: string) {
+    await check(r);
+    if (preview) details = null;
+    else if (error) toast(error.message, "error");
+  }
+
   async function upload(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const f = input.files?.[0];
@@ -338,7 +347,7 @@
 {#if details}
   {@const d = details}
   <AppDetails app={d} mine={byRepo.get(d.repo.toLowerCase())} busy={busy === `repo:${d.repo}` || busy === byRepo.get(d.repo.toLowerCase())?.id}
-    onget={() => { details = null; void check(d.repo); }} onupdate={(id) => { details = null; void update(id); }} onclose={() => (details = null)} />
+    onget={() => getFromDetails(d.repo)} onupdate={async (id) => { await update(id); if (preview) details = null; }} onclose={() => (details = null)} />
 {/if}
 
 {#if preview}
