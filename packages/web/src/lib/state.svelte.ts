@@ -83,6 +83,13 @@ export function setDockAutoHide(on: boolean) {
   if (on) localStorage.setItem("ica-dock", "autohide");
   else localStorage.removeItem("ica-dock");
 }
+/** A few of the user's own photos, softly scattered behind the Home page. On unless they turn it off. */
+export const home = $state({ photos: localStorage.getItem("ica-home-photos") !== "off" });
+export function setHomePhotos(on: boolean) {
+  home.photos = on;
+  if (on) localStorage.removeItem("ica-home-photos");
+  else localStorage.setItem("ica-home-photos", "off");
+}
 document.addEventListener("fullscreenchange", () => (layout.fullscreen = !!document.fullscreenElement));
 /** Puts the whole shell (not just the app frame) in full screen, so toasts and dialogs stay visible. */
 export async function toggleFullscreen() {

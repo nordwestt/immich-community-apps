@@ -166,6 +166,13 @@ export function createMockImmich(opts: MockImmichOptions = {}) {
       const items = scored.slice((page - 1) * size, page * size).map((x) => strip(x.a));
       return send(200, { albums: { items: [], count: 0, total: 0, facets: [], nextPage: null }, assets: { items, count: items.length, total: scored.length, facets: [], nextPage: page * size < scored.length ? String(page + 1) : null, nextCursor: null } });
     }
+    if (m("POST", /^\/search\/random$/)) {
+      if (!need("asset.read")) return;
+      const size = Math.min(Number(body.size ?? 250), 1000);
+      const pool = ASSETS.filter((a) => !body.type || a.type === body.type);
+      const items = [...pool].sort(() => Math.random() - 0.5).slice(0, size).map(strip);
+      return send(200, items);
+    }
     if (m("POST", /^\/search\/metadata$/)) {
       if (!need("asset.read")) return;
       let found = ASSETS.filter((a) => (body.isFavorite === undefined || a.isFavorite === body.isFavorite) && (!body.city || a.exifInfo.city === body.city));

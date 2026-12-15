@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { apps, link, session } from "../lib/state.svelte.ts";
+  import { apps, home, link, session } from "../lib/state.svelte.ts";
   import AppIcon from "../lib/AppIcon.svelte";
+  import PhotoBackdrop from "../lib/PhotoBackdrop.svelte";
   const list = $derived(apps.list.filter((a) => a.enabled));
   const updates = $derived(apps.list.filter((a) => a.updateAvailable).length);
   const hour = new Date().getHours();
   const greeting = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const first = $derived(session.user?.name?.split(" ")[0] ?? "");
 </script>
+
+{#if home.photos}<PhotoBackdrop />{/if}
 
 <div class="page home">
   <header>
@@ -56,7 +59,7 @@
 </div>
 
 <style>
-  .home { max-width: 1000px; margin: 0 auto; padding-top: 48px; }
+  .home { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding-top: 48px; }
   header { text-align: center; }
   h1 { font-size: 2.2rem; letter-spacing: -.02em; margin-bottom: .2em; }
   .wave { display: inline-block; transform-origin: 70% 70%; animation: wave 2.2s ease-in-out 1; }

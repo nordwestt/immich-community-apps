@@ -209,3 +209,19 @@ not reviewed* (discovered).
   known-bad apps.
 - Download counts include updates, so they measure activity, not unique installs.
 - The index depends on GitHub Pages for this repository. Self-hosters can mirror `registry.json` anywhere.
+
+## D16. Home page photo backdrop through the user's own session
+
+**Decision.** The Home page shows four random photos from the user's library behind the app grid, rotated, blurred
+and faded towards the centre. `GET /api/home/photos` calls Immich `POST /search/random` with the user's session
+token (`type: IMAGE`, `visibility: timeline`, so never archived, hidden or locked-folder photos), and
+`GET /api/home/photos/:assetId` proxies the `preview` thumbnail. Users can turn it off in Settings (stored per
+browser).
+
+**Why the shell's session and not a scoped key.** This is host UI, not an app: the user is looking at their own photos
+in a page that already holds their session. Nothing is exposed to apps, and the proxy only accepts asset ids and
+only returns image types.
+
+**Trade-offs.** Two extra Immich requests per Home visit (cached for a day per asset in the browser). The image
+response carries its own `sandbox` CSP so an SVG opened directly can't script the shell's origin. Failures return
+no photos rather than an error: the backdrop is decorative.

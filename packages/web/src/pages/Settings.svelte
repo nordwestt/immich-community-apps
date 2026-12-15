@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { apps, link, session, status } from "../lib/state.svelte.ts";
+  import { apps, home, link, session, setHomePhotos, status } from "../lib/state.svelte.ts";
 </script>
 
 <div class="page stack narrow">
@@ -7,6 +7,12 @@
   <div class="card stack">
     <h3>Account</h3>
     <div>{session.user?.name} <span class="muted">({session.user?.email})</span> {#if session.user?.isAdmin}<span class="badge info">Immich admin</span>{/if}</div>
+  </div>
+  <div class="card stack">
+    <h3>Home</h3>
+    <label class="row toggle"><input type="checkbox" checked={home.photos} onchange={(e) => setHomePhotos(e.currentTarget.checked)} />
+      Show a few of your photos behind the Home page</label>
+    <p class="small muted">A random handful from your timeline each visit, softly blurred. Archived, hidden and locked photos are never used, and they never leave your own server.</p>
   </div>
   <div class="card stack">
     <h3>Connection</h3>
@@ -24,4 +30,4 @@
   </div>
 </div>
 
-<style>.narrow { max-width: 640px; }</style>
+<style>.narrow { max-width: 640px; } .toggle { cursor: pointer; font-weight: 600; } .toggle + p { margin-top: 4px; }</style>

@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import fs from "node:fs";
 import path from "node:path";
 import { HttpError, ICA_VERSION, HOST_API_VERSION, type Services } from "./services.ts";
-import { createSession, destroySession, loginWithImmich, processPendingRevocations, requireSession, type AuthEnv } from "./auth.ts";
+import { createSession, destroySession, immichAuthOf, loginWithImmich, processPendingRevocations, requireSession, type AuthEnv } from "./auth.ts";
 import { versionString } from "./immich.ts";
 import { mountAppRoutes } from "./apps/routes.ts";
 import { mimeOf } from "./mime.ts";
@@ -72,6 +72,34 @@ export function createApp(svc: Services): Hono<AuthEnv> {
     return c.json({ user: { id: s.userId, name: s.userName, email: s.email, isAdmin: s.isAdmin } });
   });
 
+  // A few of the user's own photos for the Home page background, fetched with their own session.
+  // Only photos on the main timeline: never archived, hidden or locked-folder ones.
+  app.get("/api/home/photos", requireSession(svc), async (c) => {
+    try {
+      const items = await svc.immich.json<{ id: string }[]>(immichAuthOf(c.get("session")), "POST", "/search/random", {
+        size: 4, type: "IMAGE", visibility: "timeline", withDeleted: false,
+      });
+      return c.json({ photos: (Array.isArray(items) ? items : []).map((a) => a.id).filter((id) => ASSET_ID.test(id)) });
+    } catch {
+      return c.json({ photos: [] }); // Purely decorative: an empty library or an Immich hiccup just means no photos.
+    }
+  });
+
+  app.get("/api/home/photos/:assetId", requireSession(svc), async (c) => {
+    const assetId = c.req.param("assetId");
+    if (!ASSET_ID.test(assetId)) throw new HttpError(400, "bad_request", "Bad asset id");
+    const res = await svc.immich.request(immichAuthOf(c.get("session")), "GET", `/assets/${assetId}/thumbnail`, {
+      query: new URLSearchParams({ size: "preview" }), headers: { accept: "image/*" },
+    });
+    if (!res.ok) return c.body(null, res.status as 404);
+    const type = res.headers.get("content-type") ?? "";
+    if (!/^image\/(jpeg|webp|png|avif|svg\+xml)$/.test(type.split(";")[0]!.trim())) return c.body(null, 415);
+    // Locked-down CSP in case the image is opened directly (an SVG could otherwise script the shell's origin).
+    return new Response(res.body, {
+      headers: { "content-type": type, "cache-control": "private, max-age=86400", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" },
+    });
+  });
+
   mountAppRoutes(app as unknown as Hono<AuthEnv>, svc);
 
   app.all("/api/*", () => {
@@ -81,6 +109,8 @@ export function createApp(svc: Services): Hono<AuthEnv> {
   serveShell(app as unknown as Hono<AuthEnv>, svc);
   return root;
 }
+
+const ASSET_ID = /^[0-9a-f-]{36}$/i;
 
 /** Serve the built Svelte shell; unknown paths fall back to index.html (SPA). */
 function serveShell(app: Hono<AuthEnv>, svc: Services): void {

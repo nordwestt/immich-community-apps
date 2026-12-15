@@ -229,3 +229,17 @@ test("uninstall while a user is offline queues key revocation until next sign-in
   await new Promise((r) => setTimeout(r, 50));
   assert.equal(t.mock.keys.filter((k) => k.userId === t.mock.users[1]!.id && k.name.startsWith("ICA ·")).length, 0);
 });
+
+test("home photos: random timeline images from the user's own library, served through the session", async () => {
+  assert.equal((await t.client().json("GET", "/api/home/photos")).status, 401);
+  const c = await t.client().login("user@example.com");
+  const r = await c.json("GET", "/api/home/photos");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.photos.length, 4);
+  const img = await c.req("GET", `/api/home/photos/${r.body.photos[0]}`);
+  assert.equal(img.status, 200);
+  assert.match(img.headers.get("content-type")!, /^image\//);
+  assert.match(img.headers.get("content-security-policy")!, /sandbox/);
+  assert.equal((await c.json("GET", "/api/home/photos/not-an-id")).status, 400);
+  assert.equal((await t.client().req("GET", `/api/home/photos/${r.body.photos[0]}`)).status, 401);
+});
