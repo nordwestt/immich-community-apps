@@ -5,20 +5,21 @@ An app is a normal static web app (HTML, JS and CSS, built with any framework) p
 storage and the host UI through `@immich-community-apps/sdk`.
 
 - [Quick start](#quick-start)
+- [Building with a coding agent](#building-with-a-coding-agent)
 - [How apps run](#how-apps-run): read this first, it explains the constraints
 - [Manifest reference](#manifest-reference)
 - [SDK reference](#sdk-reference)
 - [Local development](#local-development)
-- [Publishing](#publishing)
+- [Publishing](#publishing) and [getting listed](#getting-listed)
 - [Compatibility and versioning](#compatibility-and-versioning)
 - [Checklist and FAQ](#checklist-and-faq)
 
 ## Quick start
 
 ```bash
-cp -r templates/app-template my-app     # or use the template repository
+npx @immich-community-apps/sdk init my-app   # copies the app template and sets the app's id and name
 cd my-app && npm install
-npm run dev                             # http://localhost:5173
+npm run dev                                  # http://localhost:5173
 ```
 
 Edit `public/ica-app.json`: pick a unique `id`, a `name`, and the Immich `permissions` you need.
@@ -54,6 +55,27 @@ createRoot(document.getElementById("app")!).render(<App ctx={ctx} />);
 > checkers don't support it yet; `svelte-check`, for one, fails on TypeScript 7. If you use one of those,
 > add `"typescript": "^6.0.0"` to your app's dev dependencies. The SDK's published types work with
 > TypeScript 6. ICA's own Svelte shell (`packages/web`) does the same.
+
+## Building with a coding agent
+
+Every project created by `init` has an `AGENTS.md` (and a `CLAUDE.md` that points to it). It gives an agent
+everything it needs: the sandbox rules, the SDK API with the permission each call needs, the manifest, and the
+check it must pass (`npm run build`). So the whole workflow is:
+
+```bash
+npx @immich-community-apps/sdk init trip-recap && cd trip-recap && npm install
+claude   # or codex, cursor, …
+```
+
+> Build an app that lets me pick a date range and a city, finds the photos taken there with metadata
+> search, shows them as a grid, and creates an album from the ones I select.
+
+Things that help:
+
+- **Say what data the app uses** (albums, people, places, search). The agent then requests only those permissions.
+- **Ask for `npm run pack` at the end** and upload the zip to ICA (**App Store → Upload .zip**) to try the real
+  thing. Agents can't run the app themselves: it only works inside ICA.
+- **Keep `AGENTS.md` in the project.** It is the agent's memory of the rules when you come back to add features.
 
 ## How apps run
 
@@ -214,11 +236,11 @@ this is handled for you: routes support `:params` and a `"*"` fallback.
    ```
 2. In your app, run `npm run dev`. The template's Vite config enables CORS, which ICA needs to read
    `ica-app.json`.
-3. In ICA, go to **Add apps → Developer: register a dev server**, enter `http://localhost:5173`, and click Register.
+3. In ICA, go to **App Store → Developer: register a dev server**, enter `http://localhost:5173`, and click Register.
    Your app opens with hot reload.
 
 Dev apps run **without the production network CSP**, because Vite needs a websocket. So test the real
-thing before releasing: `npm run pack`, then upload the zip (**Add apps → Upload .zip**). Mistakes such as
+thing before releasing: `npm run pack`, then upload the zip (**App Store → Upload .zip**). Mistakes such as
 a stray `fetch()` or a CDN font only show up there.
 
 ## Publishing
@@ -232,8 +254,22 @@ Users paste your repository URL into ICA, which installs the highest-semver rele
 Prereleases are skipped unless the admin allows them. Updates are offered when you publish a higher
 version; ICA never auto-updates.
 
-To be listed in the community registry, open a PR to the registry repository (planned). Listed apps are
-reviewed and shown as *Recommended*.
+### Getting listed
+
+ICA's **App Store** shows every app in the public registry ([`registry/`](../registry/)), which is rebuilt
+nightly from GitHub. To be listed:
+
+1. Publish a release as above.
+2. Add the **`immich-community-app`** topic to your repository: `gh repo edit --add-topic immich-community-app`,
+   or *About → ⚙ → Topics* on GitHub. The template's release workflow warns you if the topic is missing.
+
+The repo must be public and not a fork or archived. Its newest stable release must have an `ica-app.zip` whose
+`ica-app.json` passes `ica-app validate` and matches the release tag. The listing shows your stars, the total
+downloads of `ica-app.zip`, the dates of your first and latest releases, and the permissions you request.
+
+New apps are listed under **Community apps: not reviewed**. To be listed as **Recommended**, open a pull
+request adding your repository to `registry/curated.json`. A maintainer reviews the code and the permissions
+first.
 
 ## Compatibility and versioning
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, type AppSummary, type StagedPreview } from "../lib/api.ts";
+  import { api, type AppSummary, type RegistryApp, type RegistryResponse, type StagedPreview } from "../lib/api.ts";
   import { apps, confirmDialog, errorMessage, link, loadApps, navigate, route, status, toast } from "../lib/state.svelte.ts";
   import InstallPreview from "../lib/InstallPreview.svelte";
   import AppIcon from "../lib/AppIcon.svelte";
@@ -31,9 +31,36 @@
 
   // ------------------------------------------------------------ discover
   let repo = $state("");
-  let registry = $state<{ source: string | null; apps: any[] } | null>(null);
+  let registry = $state<RegistryResponse | null>(null);
   let registryError = $state<string | null>(null);
   let devUrl = $state("http://localhost:5173");
+  let query = $state("");
+  let sort = $state<"stars" | "downloads" | "updated" | "newest">("stars");
+
+  const SORTS: Record<typeof sort, (a: RegistryApp, b: RegistryApp) => number> = {
+    stars: (a, b) => (b.stars ?? 0) - (a.stars ?? 0),
+    downloads: (a, b) => (b.downloads ?? 0) - (a.downloads ?? 0),
+    updated: (a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
+    newest: (a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
+  };
+  const shown = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    const list = (registry?.apps ?? []).filter((a) =>
+      !q || [a.name, a.description, a.author, a.repo, ...a.categories].some((s) => s?.toLowerCase().includes(q)));
+    return list.sort((a, b) => SORTS[sort](a, b) || a.name.localeCompare(b.name));
+  });
+  const recommended = $derived(shown.filter((a) => a.recommended));
+  const community = $derived(shown.filter((a) => !a.recommended));
+
+  const compact = new Intl.NumberFormat(undefined, { notation: "compact" });
+  const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+  const rel = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  function ago(iso: string): string {
+    const days = Math.round((Date.parse(iso) - Date.now()) / 86_400_000);
+    if (Math.abs(days) < 31) return rel.format(days, "day");
+    if (Math.abs(days) < 365) return rel.format(Math.round(days / 30), "month");
+    return rel.format(Math.round(days / 365), "year");
+  }
 
   onMount(async () => {
     try {
@@ -129,6 +156,40 @@
   const sourceLabel = (a: AppSummary) => (a.repo ? `github.com/${a.repo}` : (a.devUrl ?? "uploaded bundle"));
 </script>
 
+{#snippet shelf(r: RegistryApp)}
+  {@const mine = byRepo.get(r.repo.toLowerCase())}
+  {@const perms = r.permissions ?? []}
+  <div class="card shelf">
+    <AppIcon name={r.name} src={mine?.iconUrl ?? null} size={64} />
+    <div class="info">
+      <div class="row tight"><strong>{r.name}</strong>{#if r.version}<span class="muted small">v{r.version}</span>{/if}</div>
+      {#if r.author}<span class="muted small">by {r.author}</span>{/if}
+      <p class="muted small m0 clamp">{r.description ?? ""}</p>
+      <div class="row stats small muted">
+        {#if r.stars !== undefined}<span title="GitHub stars">★ {compact.format(r.stars)}</span>{/if}
+        {#if r.downloads !== undefined}<span title="Downloads of ica-app.zip across all releases (installs and updates)">⤓ {compact.format(r.downloads)}</span>{/if}
+        {#if r.updatedAt}<span title={`Latest release ${day.format(new Date(r.updatedAt))}${r.publishedAt ? `, first release ${day.format(new Date(r.publishedAt))}` : ""}`}>Updated {ago(r.updatedAt)}</span>{/if}
+      </div>
+      {#if r.blocked || r.compatible === false || r.network?.length || perms.length || r.categories.length}
+        <div class="row tight">
+          {#if r.blocked}<span class="badge bad" title={r.blocked.reason}>{r.blocked.severity}</span>{/if}
+          {#if r.compatible === false}<span class="badge bad" title={`Requires Immich ${r.immich}`}>Incompatible</span>{/if}
+          {#if r.network?.length}<span class="badge warn" title={r.network.join("\n")}>Internet access</span>{/if}
+          {#if perms.length}<span class="badge" title={perms.join("\n")}>{perms.length} permission{perms.length === 1 ? "" : "s"}</span>{/if}
+          {#each r.categories as c}<span class="badge info">{c}</span>{/each}
+        </div>
+      {/if}
+      <a class="small repo" href={`https://github.com/${r.repo}`} target="_blank" rel="noreferrer">{r.repo}</a>
+    </div>
+    <div class="cta">
+      {#if mine?.updateAvailable}<button class="get" disabled={!!busy} onclick={() => update(mine.id)}>Update</button>
+      {:else if mine}<a class="get open" href={`/apps/${mine.id}`} use:link>Open</a>
+      {:else if r.installedVersion}<span class="badge">installed</span>
+      {:else}<button class="get" disabled={!!busy || r.blocked?.severity === "critical"} onclick={() => check(r.repo)}>{busy === `repo:${r.repo}` ? "…" : "Get"}</button>{/if}
+    </div>
+  </div>
+{/snippet}
+
 <div class="page store">
   <header class="hero">
     <div class="logo" aria-hidden="true">
@@ -153,31 +214,37 @@
 
   {#if tab === "discover"}
     <section class="stack">
-      <h2>From the community registry</h2>
+      <div class="row">
+        <h2>Browse apps</h2>
+        <span class="spacer"></span>
+        {#if registry?.apps.length}
+          <input class="input search" type="search" placeholder="Search apps" bind:value={query} aria-label="Search apps" />
+          <select class="input sort" bind:value={sort} aria-label="Sort apps">
+            <option value="stars">Most stars</option>
+            <option value="downloads">Most downloads</option>
+            <option value="updated">Recently updated</option>
+            <option value="newest">Newest</option>
+          </select>
+        {/if}
+      </div>
       {#if registryError}<div class="notice warn small">{registryError}</div>
       {:else if !registry}<div class="spinner"></div>
-      {:else if !registry.source}<div class="card small muted">No registry configured. Set <code>ICA_REGISTRY_URL</code> to browse a curated list of apps, or install one straight from GitHub below.</div>
-      {:else if registry.apps.length === 0}<p class="muted small">The registry is empty.</p>
+      {:else if !registry.source}<div class="card small muted">The app registry is turned off (<code>ICA_REGISTRY_URL</code> is empty). You can still install apps straight from GitHub below.</div>
+      {:else if registry.apps.length === 0}<p class="muted small">No apps are listed yet. Apps appear here automatically once their repository has the GitHub topic <code>immich-community-app</code> and a release with <code>ica-app.zip</code>.</p>
       {:else}
-        <div class="grid">
-          {#each registry.apps as r}
-            {@const mine = byRepo.get(String(r.repo).toLowerCase())}
-            <div class="card shelf">
-              <AppIcon name={r.name} src={mine?.iconUrl ?? null} size={64} />
-              <div class="info">
-                <div class="row tight"><strong>{r.name}</strong>{#if r.recommended}<span class="badge ok">★ Recommended</span>{/if}{#if r.blocked}<span class="badge bad">{r.blocked.severity}</span>{/if}</div>
-                <p class="muted small m0 clamp">{r.description ?? ""}</p>
-                <a class="small repo" href={`https://github.com/${r.repo}`} target="_blank" rel="noreferrer">{r.repo}</a>
-              </div>
-              <div class="cta">
-                {#if mine?.updateAvailable}<button class="get" disabled={!!busy} onclick={() => update(mine.id)}>Update</button>
-                {:else if mine}<a class="get open" href={`/apps/${mine.id}`} use:link>Open</a>
-                {:else if r.installedVersion}<span class="badge">installed</span>
-                {:else}<button class="get" disabled={!!busy || r.blocked?.severity === "critical"} onclick={() => check(r.repo)}>{busy === `repo:${r.repo}` ? "…" : "Get"}</button>{/if}
-              </div>
-            </div>
-          {/each}
-        </div>
+        {#if recommended.length}
+          <h3 class="section">Recommended <span class="badge ok">Reviewed</span></h3>
+          <div class="grid">{#each recommended as r (r.repo)}{@render shelf(r)}{/each}</div>
+        {/if}
+        {#if community.length}
+          <h3 class="section">Community apps <span class="badge warn">Not reviewed</span></h3>
+          <p class="muted small m0">Found automatically on GitHub. Nobody has reviewed these apps, so check who made one and what it asks for before you install it.
+            The sandbox still applies: an app can only use the permissions you approve on the next screen.</p>
+          <div class="grid">{#each community as r (r.repo)}{@render shelf(r)}{/each}</div>
+        {/if}
+        {#if !shown.length}<p class="muted small">No apps match “{query}”.</p>{/if}
+        <p class="muted small m0">{registry.apps.length} app{registry.apps.length === 1 ? "" : "s"}{#if registry.generatedAt}, index updated {new Date(registry.generatedAt).toLocaleString()}{/if}.
+          Building one? <a href="https://github.com/nordwestt/immich-community-apps/blob/main/docs/developing-apps.md#getting-listed" target="_blank" rel="noreferrer">How to get listed</a></p>
       {/if}
     </section>
 
@@ -292,6 +359,10 @@
   .n.hot { background: #ff3b30; color: #fff; }
   h2 { margin: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .section { margin: 10px 0 0; }
+  .search { width: 220px; }
+  .sort { width: auto; }
+  .stats { gap: 12px; }
   .shelf { display: flex; gap: 14px; align-items: center; padding: 14px; transition: transform .15s, box-shadow .15s; }
   .shelf:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgb(0 0 0 / .08); }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

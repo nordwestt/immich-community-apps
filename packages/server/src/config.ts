@@ -20,6 +20,9 @@ export interface Config {
   githubApi: string;
 }
 
+/** Published nightly by .github/workflows/registry.yml. Set ICA_REGISTRY_URL to "" to turn the registry off. */
+export const DEFAULT_REGISTRY_URL = "https://nordwestt.github.io/immich-community-apps/registry.json";
+
 function bool(v: string | undefined, d = false): boolean {
   if (v === undefined || v === "") return d;
   return ["1", "true", "yes", "on"].includes(v.toLowerCase());
@@ -46,7 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     immichPublicUrl: env.IMMICH_PUBLIC_URL ? trimSlash(env.IMMICH_PUBLIC_URL) : null,
     secret: env.ICA_SECRET || null,
     basePath,
-    registryUrl: env.ICA_REGISTRY_URL || null,
+    registryUrl: env.ICA_REGISTRY_URL === undefined ? DEFAULT_REGISTRY_URL : env.ICA_REGISTRY_URL || null,
     githubToken: env.GITHUB_TOKEN || null,
     updateCheckHours: num(env.ICA_UPDATE_CHECK_HOURS, 6),
     storageQuotaBytes: num(env.ICA_STORAGE_QUOTA_MB, 5) * 1024 * 1024,

@@ -1,4 +1,5 @@
 import type { Context, Hono } from "hono";
+import semver from "semver";
 import { requireSession, type AuthEnv, type Session } from "../auth.ts";
 import { HttpError, ICA_VERSION, HOST_API_VERSION, type Services } from "../services.ts";
 import { checkCompatibility, validateManifest } from "@immich-community-apps/manifest";
@@ -254,11 +255,19 @@ export function mountAppRoutes(app: Hono<AuthEnv>, svc: Services): void {
 
   // ---------- registry ----------
   app.get("/api/registry", user, async (c) => {
-    const reg = await getRegistry(svc, c.req.query("refresh") === "1");
+    const [reg, immichVersion] = await Promise.all([getRegistry(svc, c.req.query("refresh") === "1"), getImmichVersion(svc)]);
     const installed = new Map(listApps(svc).map((a) => [a.repo?.toLowerCase(), a]));
     return c.json({
       source: reg.source,
-      apps: reg.apps.map((e) => ({ ...e, installedVersion: installed.get(e.repo.toLowerCase())?.version ?? null, blocked: blockFor(reg, e.repo) })),
+      generatedAt: reg.generatedAt,
+      immichVersion,
+      apps: reg.apps.map((e) => ({
+        ...e,
+        installedVersion: installed.get(e.repo.toLowerCase())?.version ?? null,
+        blocked: blockFor(reg, e.repo),
+        // null when unknown: the registry has no range, or Immich is unreachable.
+        compatible: e.immich && immichVersion && semver.validRange(e.immich) ? semver.satisfies(immichVersion, e.immich, { includePrerelease: true }) : null,
+      })),
     });
   });
 

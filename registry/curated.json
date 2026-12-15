@@ -1,0 +1,5 @@
+{
+  "$comment": "Hand-maintained by pull request. 'recommended': reviewed apps, shown first with a badge. 'blocked': ICA disables 'critical' apps where they are installed; 'deprecated' apps get a warning. Blocked repos are never listed. See registry/README.md.",
+  "recommended": [],
+  "blocked": []
+}

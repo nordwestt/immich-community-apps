@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// ica-app: validate and package an Immich Community App bundle.
+// ica-app: create, validate and package an Immich Community App.
+//   ica-app init [dir]               create a new app from the template (npx @immich-community-apps/sdk init my-app)
 //   ica-app validate [dir]           validate dir/ica-app.json against the files in dir (default: dist)
 //   ica-app pack [dir] [--out file]  validate, then zip dir into ica-app.zip
 //   ica-app check-tag <tag> [dir]    fail unless the manifest version equals the git tag (v-prefix allowed)
@@ -43,7 +44,44 @@ function fail(msg) {
   process.exit(1);
 }
 
+function init(dirArg) {
+  const dir = path.resolve(dirArg ?? "my-immich-app");
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length) fail(`${dir} already exists and is not empty.`);
+  const template = new URL("../template", import.meta.url).pathname;
+  if (!fs.existsSync(template)) fail("The app template is missing from this SDK install. Copy templates/app-template from the ICA repository instead.");
+  const id = path.basename(dir).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48).replace(/^-+|-+$/g, "") || "my-immich-app";
+  const name = id.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ").slice(0, 60);
+  const sdkVersion = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+
+  fs.cpSync(template, dir, { recursive: true });
+  fs.renameSync(path.join(dir, "_gitignore"), path.join(dir, ".gitignore"));
+  const edit = (rel, fn) => fs.writeFileSync(path.join(dir, rel), fn(fs.readFileSync(path.join(dir, rel), "utf8")));
+  edit("package.json", (s) => {
+    const pkg = JSON.parse(s);
+    pkg.name = id;
+    pkg.dependencies["@immich-community-apps/sdk"] = `^${sdkVersion}`;
+    return JSON.stringify(pkg, null, 2) + "\n";
+  });
+  edit("public/ica-app.json", (s) => s.replace(/"id": "[^"]*"/, `"id": "${id}"`).replace(/"name": "[^"]*"/, `"name": "${name}"`));
+  edit("README.md", (s) => s.replace(/^# .*/, `# ${name}`));
+
+  const rel = path.relative(process.cwd(), dir) || ".";
+  const cd = /^[\w./-]+$/.test(rel) ? rel : JSON.stringify(rel);
+  console.log(`✔ Created ${name} in ${rel}
+
+Next:
+  cd ${cd}
+  npm install
+  npm run build        # typecheck + build + validate
+
+Building with a coding agent? Open ${rel} in it and describe the app you want: AGENTS.md tells it the rules.
+Publishing: tag a release, then add the "immich-community-app" topic to the GitHub repo to get listed.`);
+}
+
 switch (cmd) {
+  case "init":
+    init(args[0]);
+    break;
   case "validate": {
     const { manifest, files } = validate(args[0] ?? "dist");
     console.log(`✔ ${manifest.id}@${manifest.version} is valid (${files.size} files)`);
@@ -69,6 +107,6 @@ switch (cmd) {
     break;
   }
   default:
-    console.log("Usage: ica-app <validate|pack|check-tag> [dir] [--out ica-app.zip]");
+    console.log("Usage: ica-app <init|validate|pack|check-tag> [dir] [--out ica-app.zip]");
     process.exit(cmd ? 1 : 0);
 }

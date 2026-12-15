@@ -21,3 +21,9 @@ jobs:
         with:
           files: ica-app.zip
           generate_release_notes: true
+      - name: Check the registry topic
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY" --jq '.topics[]' | grep -qx immich-community-app; then
+            echo "::warning::Add the 'immich-community-app' topic so ICA lists this app: gh repo edit --add-topic immich-community-app"
+          fi

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  "$schema": "https://raw.githubusercontent.com/nordwestt/immich-community-apps/main/packages/manifest/ica-app.schema.json",
   "id": "album-wizard",
   "name": "Album Wizard",
   "version": "1.0.0",

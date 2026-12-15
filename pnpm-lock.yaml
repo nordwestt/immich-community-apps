@@ -262,6 +262,28 @@ importers:
         specifier: ^8.4.3
         version: 8.4.3(@types/node@24.19.5)
 
+  registry:
+    dependencies:
+      '@immich-community-apps/manifest':
+        specifier: workspace:*
+        version: link:../packages/manifest
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
+      semver:
+        specifier: ^7.7.3
+        version: 7.8.6
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.5
+      '@types/semver':
+        specifier: ^7.7.1
+        version: 7.8.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
 packages:
 
   '@hono/node-server@2.1.12':

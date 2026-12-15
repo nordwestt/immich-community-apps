@@ -1,0 +1,24 @@
+{
+  "name": "@ica/registry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Builds registry.json: every GitHub repo tagged immich-community-app with a valid release, plus the curated lists",
+  "scripts": {
+    "generate": "node build.ts --out dist/registry.json",
+    "check": "node build.ts --check",
+    "typecheck": "tsc -p .",
+    "test": "node --test 'test/*.test.ts'"
+  },
+  "dependencies": {
+    "@immich-community-apps/manifest": "workspace:*",
+    "fflate": "^0.8.4",
+    "semver": "^7.7.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/semver": "^7.7.1",
+    "typescript": "^7.0.2"
+  }
+}

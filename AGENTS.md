@@ -13,7 +13,8 @@ overview and `docs/proposal.md` for the architecture.
 | `packages/sdk` | `@immich-community-apps/sdk` (MIT): app runtime, `style.css`, `ica-app` CLI | Published package; built with `tsc` |
 | `packages/manifest` | `@immich-community-apps/manifest` (MIT): manifest validation, Immich permission list, JSON Schema | Shared by the server and the CLI. Workspace exports `src/*.ts`; `publishConfig` exports `dist` |
 | `examples/album-wizard` | Reference app | Vanilla TS + Vite |
-| `templates/app-template` | Starter for third-party apps | **Not in the pnpm workspace**: it uses published version ranges, like a real app would |
+| `templates/app-template` | Starter for third-party apps | **Not in the pnpm workspace**: it uses published version ranges, like a real app would. `pnpm pack` (prepack) copies it into `packages/sdk/template/` for `ica-app init`. Its `AGENTS.md` is the guide coding agents use to build apps: keep it in sync with the SDK |
+| `registry/` | App index builder (`build.ts`) and the curated `recommended`/`blocked` lists | Run nightly by `.github/workflows/registry.yml` and published to GitHub Pages; the server's default `ICA_REGISTRY_URL` |
 | `dev/mock-immich` | Fake Immich API | Enforces scoped API key permissions like real Immich. Users: `admin@example.com`/`admin`, `user@example.com`/`user` |
 | `docs/` | Proposal, decisions, research, developer guide, security model | |
 
@@ -114,7 +115,7 @@ every relaxation behind `config.devMode`.
 
 - `docs/decisions.md`: append a new `D<n>` entry for architectural decisions. Supersede old entries; don't
   rewrite them.
-- `docs/developing-apps.md`: SDK, manifest or app-constraint changes.
+- `docs/developing-apps.md` **and `templates/app-template/AGENTS.md`**: SDK, manifest or app-constraint changes.
 - `docs/security.md`: anything that changes what apps can or cannot do.
 - `README.md`: environment variables, setup steps, milestone status.
 

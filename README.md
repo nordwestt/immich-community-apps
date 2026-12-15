@@ -5,7 +5,7 @@ apps.** Think HACS, but for Immich, and sandboxed.
 
 ![Album Wizard running inside ICA](docs/images/album-wizard.png)
 
-- **Install apps from GitHub** by pasting a repository URL, or pick from a curated registry. You get updates, rollback and compatibility checks.
+- **Browse and install apps** found automatically on GitHub, with stars, downloads and release dates, reviewed apps listed first. Or paste any repository URL. You get updates, rollback and compatibility checks.
 - **Least-privilege by design.** Each app gets its *own* Immich API key, scoped to exactly what it asked for and what you approved. Immich itself enforces it.
 - **Sandboxed.** Apps run in an isolated iframe with no network access of their own, no access to your session and no access to the container.
 - **Simple for developers.** An app is a static web app plus a JSON manifest. The SDK is about 3.5 KB gzipped. Use any framework.
@@ -38,7 +38,7 @@ Open `http://<host>:2284` and sign in with your Immich account. Immich administr
 | `PORT` | `2284` | HTTP port |
 | `ICA_BASE_PATH` | – | Serve under a sub-path, e.g. `/apps` |
 | `GITHUB_TOKEN` | – | Raises the GitHub API limit (60 → 5,000 requests/hour) |
-| `ICA_REGISTRY_URL` | – | JSON index of recommended apps |
+| `ICA_REGISTRY_URL` | the [public registry](registry/) | App index for the *App Store*. Set to empty to turn it off |
 | `ICA_UPDATE_CHECK_HOURS` | `6` | Background update checks (`0` = off) |
 | `ICA_STORAGE_QUOTA_MB` | `5` | Storage per app per user |
 | `ICA_ALLOW_PRERELEASE` | `false` | Offer prerelease versions |
@@ -50,8 +50,11 @@ ICA needs outbound HTTPS to GitHub only when installing or updating apps. Read t
 ## Build an app
 
 ```bash
-cp -r templates/app-template my-app && cd my-app && npm install && npm run dev
+npx @immich-community-apps/sdk init my-app && cd my-app && npm install && npm run dev
 ```
+
+The new project contains an `AGENTS.md`, so you can open it in a coding agent (Claude Code, Codex, Cursor, …) and
+describe the app you want. To get it listed, tag a release and add the `immich-community-app` topic to the repository.
 
 ```ts
 import { defineApp } from "@immich-community-apps/sdk";
@@ -78,7 +81,8 @@ See the **[app developer guide](docs/developing-apps.md)** and the example **[Al
 | `packages/sdk` | `@immich-community-apps/sdk`: app SDK, base styles, `ica-app` CLI (validate/pack) |
 | `packages/manifest` | `@immich-community-apps/manifest`: manifest validation, permissions, JSON Schema |
 | `examples/album-wizard` | Example app: natural-language search → album |
-| `templates/app-template` | Starter for new apps, including the release workflow |
+| `templates/app-template` | Starter for new apps (`ica-app init`), including the release workflow and an `AGENTS.md` for coding agents |
+| `registry/` | Builds the app index nightly from GitHub, plus the hand-curated `recommended` and `blocked` lists |
 | `dev/mock-immich` | Fake Immich API for tests and local development |
 | `docs/` | [Proposal](docs/proposal.md), [decisions](docs/decisions.md), [research](docs/research), [security](docs/security.md) |
 

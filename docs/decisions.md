@@ -183,3 +183,29 @@ Immich community, while `immich-community-apps` matches this project's name.
 
 **How.** `.github/workflows/publish-npm.yml` publishes a package when its `version` isn't on npm yet, with
 provenance. The SDK depends on the manifest through `workspace:^`, which `pnpm pack` turns into a caret range.
+
+## D13. App discovery: a nightly-built index of GitHub repos tagged `immich-community-app`
+
+**Decision.** A scheduled GitHub Action (`.github/workflows/registry.yml`) runs `registry/build.ts`. It searches
+GitHub for public, non-fork repos with the topic `immich-community-app`, adds the repos in
+`registry/curated.json`'s `recommended` list, and keeps only those whose newest stable release has an
+`ica-app.zip` with a valid manifest that matches the tag. It publishes `registry.json` (stats, dates, permissions,
+the Immich range, and the `blocked` list) to GitHub Pages. ICA reads it by default; `ICA_REGISTRY_URL` overrides it,
+and an empty value turns it off. The UI shows two groups: *Recommended* (curated, reviewed) and *Community apps:
+not reviewed* (discovered).
+
+**Alternatives.**
+- Each ICA instance searches GitHub itself. This needs no infrastructure, but anonymous GitHub limits (10
+  searches/min, 60 calls/hour) can't cover download counts. It also can't check that a release is installable
+  before someone clicks Install, and every instance would show a different list.
+- A purely curated list (the original plan in `proposal.md`). It is safe, but it needs a maintainer for every new app,
+  which is the friction we are trying to remove.
+- Code search for `ica-app.json`. It needs a token, returns template copies and forks, and is slow.
+
+**Trade-offs.**
+- New apps appear within a day, not instantly.
+- Anyone can add a topic, and stars can be bought. So discovered apps are never shown as trusted. The install
+  consent screen, the per-app scoped keys and the sandbox are the protection, and `blocked` still disables
+  known-bad apps.
+- Download counts include updates, so they measure activity, not unique installs.
+- The index depends on GitHub Pages for this repository. Self-hosters can mirror `registry.json` anywhere.

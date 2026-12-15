@@ -1,0 +1,52 @@
+# Builds the app registry (registry/build.ts) and publishes it to GitHub Pages as /registry.json,
+# the default ICA_REGISTRY_URL. Runs nightly, when registry/ changes on main, and by hand.
+# Pull requests that touch registry/ only build it, so curated.json edits are checked before merging.
+#
+# One-time setup: Settings → Pages → Source: "GitHub Actions".
+name: Registry
+on:
+  schedule: [{ cron: "23 3 * * *" }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["registry/**", "packages/manifest/src/**", ".github/workflows/registry.yml"]
+  pull_request:
+    paths: ["registry/**", ".github/workflows/registry.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: registry-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26 }
+      - run: npm install -g pnpm@12.5.1
+      - run: pnpm install --frozen-lockfile --filter @ica/registry...
+      - run: pnpm --filter @ica/registry typecheck && pnpm --filter @ica/registry test
+      - run: node registry/build.ts --check
+      - name: Build registry.json
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node registry/build.ts --out _site/registry.json | tee build.log
+          { echo '### Registry'; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}registry.json
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

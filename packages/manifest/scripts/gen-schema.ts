@@ -5,7 +5,7 @@ import { KNOWN_IMMICH_PERMISSIONS, isDeniedPermission } from "../src/index.ts";
 const perms = [...KNOWN_IMMICH_PERMISSIONS].filter((p) => !isDeniedPermission(p)).sort();
 const schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
-  $id: "https://raw.githubusercontent.com/immich-community-apps/ica/main/packages/manifest/ica-app.schema.json",
+  $id: "https://raw.githubusercontent.com/nordwestt/immich-community-apps/main/packages/manifest/ica-app.schema.json",
   title: "Immich Community App manifest (ica-app.json)",
   type: "object",
   required: ["id", "name", "version", "engines"],

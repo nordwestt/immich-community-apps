@@ -20,8 +20,10 @@ defineApp({
 });
 ```
 
-It also includes the `ica-app` CLI: `ica-app validate dist`, `ica-app pack dist --out ica-app.zip` and `ica-app check-tag v1.2.3 dist`.
+Start a new app with `npx @immich-community-apps/sdk init my-app`. It creates a project from the
+[app template](https://github.com/nordwestt/immich-community-apps/tree/main/templates/app-template), including an
+`AGENTS.md` that tells coding agents how to build ICA apps.
 
-The easiest start is the [app template](https://github.com/nordwestt/immich-community-apps/tree/main/templates/app-template). The full reference is the [app developer guide](https://github.com/nordwestt/immich-community-apps/blob/main/docs/developing-apps.md).
+The package also includes the `ica-app` CLI: `ica-app init`, `ica-app validate dist`, `ica-app pack dist --out ica-app.zip` and `ica-app check-tag v1.2.3 dist`. The full reference is the [app developer guide](https://github.com/nordwestt/immich-community-apps/blob/main/docs/developing-apps.md).
 
 License: MIT

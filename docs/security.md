@@ -15,7 +15,7 @@ trust and approve only the permissions that make sense.
 | **Network** | Apps have no direct network access (`connect-src 'none'`). They reach Immich only through ICA. Extra origins must be declared and are shown at install time. |
 | **Storage** | Each app's data is separated per user and capped by a quota. Apps never touch the filesystem. |
 | **Container** | Apps are static files. No app code runs on the server, so apps have no access to Docker, environment variables or the filesystem. ICA runs as an unprivileged user. |
-| **Kill switch** | Disable or uninstall an app to revoke every key. The optional community registry can flag known-bad apps, which are then disabled automatically. |
+| **Kill switch** | Disable or uninstall an app to revoke every key. The community registry can flag known-bad apps, which are then disabled automatically. Apps it finds automatically on GitHub are labelled *not reviewed*; only apps in its curated list are *Recommended*. |
 
 ## What is *not* prevented
 

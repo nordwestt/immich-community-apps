@@ -12,8 +12,8 @@ services:
       # IMMICH_PUBLIC_URL: https://photos.example.com
       # Optional: raises the GitHub API limit from 60 to 5000 requests/hour (a token with no scopes is enough).
       # GITHUB_TOKEN: github_pat_...
-      # Optional: curated list of apps shown under "Add apps".
-      # ICA_REGISTRY_URL: https://raw.githubusercontent.com/immich-community-apps/registry/main/registry.json
+      # Optional: the app index shown in the App Store. Defaults to the public registry; "" turns it off.
+      # ICA_REGISTRY_URL: https://nordwestt.github.io/immich-community-apps/registry.json
     volumes:
       - ./ica-data:/data
     ports:

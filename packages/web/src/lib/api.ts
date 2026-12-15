@@ -71,4 +71,11 @@ export interface StagedPreview {
   addedPermissions: { immich: string[]; network: string[] } | null;
   permissions: Perm[]; recommended: boolean; blocked: { reason: string; severity: string } | null;
 }
+export interface RegistryApp {
+  repo: string; id: string; name: string; description?: string; author?: string; categories: string[]; recommended: boolean;
+  license?: string; version?: string; immich?: string; permissions?: string[]; network?: string[];
+  stars?: number; downloads?: number; publishedAt?: string; updatedAt?: string;
+  installedVersion: string | null; blocked: { reason: string; severity: string } | null; compatible: boolean | null;
+}
+export interface RegistryResponse { source: string | null; generatedAt: string | null; immichVersion: string | null; apps: RegistryApp[] }
 export interface User { id: string; name: string; email: string; isAdmin: boolean }
