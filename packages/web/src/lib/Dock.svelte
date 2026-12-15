@@ -54,7 +54,8 @@
   // ------------------------------------------------------------ drag to move left/right
   // Press anywhere on the dock and drag sideways; a short press still clicks as usual.
   let offset = $state(Number(localStorage.getItem("ica-dock-x")) || 0);
-  let drag: { id: number; x: number; from: number; moved: boolean } | null = null;
+  let drag: { id: number; x: number; from: number; moved: boolean; samples: { t: number; x: number }[] } | null = null;
+  let glideFrame = 0;
   let dragging = $state(false);
   function clamp(x: number) {
     const max = Math.max(0, (innerWidth - (dockEl?.offsetWidth ?? 0)) / 2 - 10);
@@ -62,7 +63,8 @@
   }
   function dragStart(e: PointerEvent) {
     if (e.button !== 0 || menu) return;
-    drag = { id: e.pointerId, x: e.clientX, from: offset, moved: false };
+    cancelAnimationFrame(glideFrame); // catching a gliding dock stops it where it is
+    drag = { id: e.pointerId, x: e.clientX, from: offset, moved: false, samples: [] };
   }
   function dragMove(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -74,12 +76,39 @@
       dockEl?.setPointerCapture(e.pointerId); // keep receiving moves over app iframes
     }
     offset = clamp(drag.from + dx);
+    const t = performance.now();
+    drag.samples.push({ t, x: e.clientX });
+    while (drag.samples.length > 2 && t - drag.samples[0]!.t > 80) drag.samples.shift();
+  }
+  // After release, keep moving at the release speed and slow down with friction until it rests.
+  function glide(v: number) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(now - last, 50);
+      last = now;
+      v *= Math.pow(0.994, dt); // friction per ms (~0.91 per 60fps frame)
+      const next = clamp(offset + v * dt);
+      const hitEdge = next !== Math.round(offset + v * dt);
+      offset = next;
+      if (reduce || hitEdge || Math.abs(v) < 0.02) {
+        localStorage.setItem("ica-dock-x", String(offset));
+        centers = {};
+        return;
+      }
+      glideFrame = requestAnimationFrame(step);
+    };
+    glideFrame = requestAnimationFrame(step);
   }
   function dragEnd(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.id) return;
     if (drag.moved) {
+      const s = drag.samples, a = s[0], b = s[s.length - 1];
+      // Only fling if the pointer was still moving when released (not held still first).
+      const v = a && b && b.t > a.t && performance.now() - b.t < 60 ? (b.x - a.x) / (b.t - a.t) : 0;
       localStorage.setItem("ica-dock-x", String(offset));
       centers = {};
+      if (Math.abs(v) > 0.1) glide(Math.max(-4, Math.min(4, v)));
       // Swallow the click that follows the release so dragging off an icon doesn't open it.
       addEventListener("click", (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
       setTimeout(() => (dragging = false));
