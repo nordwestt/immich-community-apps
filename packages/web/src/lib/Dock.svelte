@@ -18,7 +18,6 @@
     { key: "home", label: "Home", href: "/", active: path === "/" },
     ...usable.map((a) => ({ key: `app:${a.id}`, label: a.name, href: `/apps/${a.id}`, active: appMatch?.[1] === a.id })),
     ...(session.user?.isAdmin ? [{ key: "store", label: "App Store", href: "/store", active: path.startsWith("/store") || path === "/manage" }] : []),
-    { key: "settings", label: "Settings", href: "/settings", active: path === "/settings" },
   ]);
 
   // ------------------------------------------------------------ magnification
@@ -118,8 +117,6 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">{#each [5, 12, 19] as y}{#each [5, 12, 19] as x}<circle cx={x} cy={y} r="2.3" />{/each}{/each}</g></svg>
   {:else if key === "store"}
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5 17 17.5M14.5 4.5 7 17.5M4 14h7M14 14h6" /></svg>
-  {:else if key === "settings"}
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
   {/if}
 {/snippet}
 
@@ -134,9 +131,8 @@
         <span class="sys {it.key}" style="width:{s}px;height:{s}px;border-radius:{s * 0.24}px">{@render glyph(it.key)}</span>
       {/if}
       {#if it.key === "store" && updates}<span class="count">{updates}</span>{/if}
-      {#if it.key === "settings" && immichDown}<span class="count bad" title="Immich unreachable">!</span>{/if}
     </a>
-    {#if menu !== it.key}<span class="label">{it.label}{#if it.key === "settings" && immichDown} · Immich unreachable{/if}</span>{/if}
+    {#if menu !== it.key}<span class="label">{it.label}</span>{/if}
     <span class="dot" class:on={it.active}></span>
     {#if menu === it.key}
       {@const a = usable.find((x) => `app:${x.id}` === it.key)}
@@ -168,15 +164,16 @@
       {@render tile(items.find((i) => i.key === `app:${a.id}`)!, a.iconUrl)}
     {/each}
     <span class="sep"></span>
-    {#each items.filter((i) => i.key === "store" || i.key === "settings") as it (it.key)}
+    {#each items.filter((i) => i.key === "store") as it (it.key)}
       {@render tile(it, null)}
     {/each}
     <div class="slot" data-key="me">
       <button class="tile" aria-label="Account" aria-haspopup="menu" aria-expanded={menu === "me"} onclick={() => (menu = menu === "me" ? null : "me")}>
         <span class="avatar" style="width:{size('me')}px;height:{size('me')}px">{initial}</span>
+        {#if immichDown}<span class="count bad" title="Immich unreachable">!</span>{/if}
       </button>
-      {#if menu !== "me"}<span class="label">{session.user?.name}</span>{/if}
-      <span class="dot"></span>
+      {#if menu !== "me"}<span class="label">{session.user?.name}{#if immichDown} · Immich unreachable{/if}</span>{/if}
+      <span class="dot" class:on={path === "/settings"}></span>
       {#if menu === "me"}
         <div class="menu right" role="menu">
           <div class="head">{session.user?.name}<small>{session.user?.email}</small></div>
@@ -191,6 +188,9 @@
           {#if layout.canFullscreen}
             <button role="menuitem" onclick={() => { menu = null; toggleFullscreen(); }}>{layout.fullscreen ? "Exit full screen" : "Full screen"}</button>
           {/if}
+          <button role="menuitem" onclick={() => go("/settings")} class:current={path === "/settings"}>
+            Settings {#if immichDown}<span class="warn">Immich unreachable</span>{/if}
+          </button>
           <hr />
           <button role="menuitem" onclick={logout}>Sign out</button>
         </div>
@@ -223,8 +223,6 @@
   .sys svg { width: 52%; height: 52%; }
   .sys.home { background: linear-gradient(145deg, #ff9a6b, #f5576c 55%, #a63ff0); }
   .sys.store { background: linear-gradient(160deg, #39c6ff, #2a62f0); }
-  .sys.settings { background: linear-gradient(160deg, #a7adbb, #646b7c); }
-  .sys.settings svg { width: 62%; height: 62%; }
   .avatar { display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 20px; line-height: 1;
     background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 50%, #e05fd0)); }
 
@@ -253,6 +251,8 @@
   .menu button.current::after { content: "•"; color: inherit; }
   .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; width: auto; }
   .check { font-weight: 800; }
+  .menu .warn { font-size: .78rem; font-weight: 600; color: var(--danger); }
+  .menu button:hover .warn, .menu button:focus-visible .warn { color: inherit; }
   .seg { display: flex; gap: 2px; margin: 2px 4px 6px; padding: 3px; background: var(--surface-2); border-radius: 10px; }
   .menu .seg button { flex: 1; justify-content: center; padding: 4px 8px; font-size: .82rem; border-radius: 7px; }
   .menu .seg button.on { background: var(--bg); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
