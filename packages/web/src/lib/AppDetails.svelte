@@ -28,12 +28,12 @@
           {#if r.recommended}<span class="badge ok">Reviewed</span>{:else}<span class="badge warn">Not reviewed</span>{/if}
           {#each r.categories as c}<span class="badge info">{c}</span>{/each}
         </div>
-        <div class="cta">
-          {#if mine?.updateAvailable}<button class="get" disabled={busy} onclick={() => onupdate(mine.id)}>Update</button>
-          {:else if mine}<a class="get open" href={`/apps/${mine.id}`} use:link onclick={onclose}>Open</a>
-          {:else if r.installedVersion}<span class="badge">installed</span>
-          {:else}<button class="get" disabled={busy || critical} onclick={onget}>{busy ? "…" : "Get"}</button>{/if}
-        </div>
+      </div>
+      <div class="cta">
+        {#if mine?.updateAvailable}<button class="get" disabled={busy} onclick={() => onupdate(mine.id)}>Update</button>
+        {:else if mine}<a class="get open" href={`/apps/${mine.id}`} use:link onclick={onclose}>Open</a>
+        {:else if r.installedVersion}<span class="badge">installed</span>
+        {:else}<button class="get" disabled={busy || critical} onclick={onget}>{busy ? "…" : "Get"}</button>{/if}
       </div>
     </header>
 
@@ -83,10 +83,10 @@
 <style>
   .sheet { display: flex; flex-direction: column; gap: 18px; }
   .top { display: flex; gap: 18px; align-items: flex-start; }
-  .who { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .who { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .who h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
   .tight { gap: 6px; }
-  .cta { margin-top: 4px; }
+  .cta { flex: none; margin-left: auto; padding-top: 6px; }
   .facts { display: flex; border-block: 1px solid var(--border); padding: 10px 0; overflow-x: auto; }
   .facts div { flex: 1; min-width: 84px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 10px; text-align: center; }
   .facts div + div { border-left: 1px solid var(--border); }
@@ -105,5 +105,5 @@
   .get:hover:not(:disabled) { text-decoration: none; filter: brightness(1.06); }
   .get:active:not(:disabled) { transform: scale(.94); }
   .get:disabled { opacity: .5; cursor: default; }
-  @media (max-width: 520px) { .top { flex-direction: column; align-items: center; text-align: center; } .who { align-items: center; } }
+  @media (max-width: 520px) { .top { flex-direction: column; align-items: center; text-align: center; } .who { align-items: center; } .cta { margin-left: 0; padding-top: 0; } }
 </style>

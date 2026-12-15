@@ -59,6 +59,8 @@
   onMount(async () => {
     try {
       registry = await api("GET", "/api/registry");
+      const want = new URLSearchParams(route.path.split("?")[1] ?? "").get("details")?.toLowerCase();
+      if (want) details = registry!.apps.find((a) => a.repo.toLowerCase() === want) ?? null;
     } catch (e) {
       registryError = errorMessage(e);
     }
