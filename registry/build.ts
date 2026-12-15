@@ -19,6 +19,9 @@ export const TOPIC = "immich-community-app";
 export const ASSET = "ica-app.zip";
 const MAX_ZIP_BYTES = 25 * 1024 * 1024; // same limit as the ICA installer
 const MAX_MANIFEST_BYTES = 256 * 1024;
+/** Icons are embedded in registry.json as data URLs, so the store needs no extra requests. Larger icons are left out. */
+export const MAX_ICON_BYTES = 48 * 1024;
+const ICON_TYPES: Record<string, string> = { svg: "image/svg+xml", png: "image/png", webp: "image/webp", jpg: "image/jpeg", jpeg: "image/jpeg" };
 const REPO_RE = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
 export interface Curated {
@@ -40,6 +43,8 @@ export interface RegistryApp {
   immich: string | null;
   permissions: string[];
   network: string[];
+  /** The manifest's icon as a data: URL, or null if it has none (or it is too big or not an image). */
+  icon: string | null;
   stars: number;
   /** ica-app.zip downloads summed over all releases (first installs and updates). */
   downloads: number;
@@ -107,6 +112,13 @@ interface GhRelease {
   prerelease: boolean;
   published_at: string | null;
   assets: { name: string; size: number; download_count: number; browser_download_url: string }[];
+}
+
+function extractIcon(zip: Uint8Array, entry: string | null): string | null {
+  const type = entry ? ICON_TYPES[entry.split(".").pop()!.toLowerCase()] : undefined;
+  if (!entry || !type) return null;
+  const out = unzipSync(zip, { filter: (f) => f.name === entry && f.originalSize <= MAX_ICON_BYTES })[entry];
+  return out && out.byteLength <= MAX_ICON_BYTES ? `data:${type};base64,${Buffer.from(out).toString("base64")}` : null;
 }
 
 export interface BuildOptions {
@@ -211,6 +223,9 @@ export async function buildRegistry(opts: BuildOptions): Promise<RegistryFile> {
     const m = v.manifest;
     if (m.version !== latest.version) return skip(`manifest version ${m.version} does not match release ${latest.rel.tag_name}`);
 
+    const icon = m.icon ? extractIcon(zip, names.find((n) => clean(n) === prefix + m.icon) ?? null) : null;
+    if (m.icon && !icon) log(`note ${repo.full_name}: icon ${m.icon} not embedded (larger than ${MAX_ICON_BYTES / 1024} KiB or not svg/png/webp/jpeg)`);
+
     const cur = curatedByRepo.get(key);
     const dates = installable.map((i) => i.rel.published_at!).sort();
     return {
@@ -226,6 +241,7 @@ export async function buildRegistry(opts: BuildOptions): Promise<RegistryFile> {
       immich: m.engines.immich ?? null,
       permissions: m.permissions.immich,
       network: m.permissions.network,
+      icon,
       stars: repo.stargazers_count,
       downloads,
       publishedAt: dates[0]!,

@@ -87,7 +87,8 @@ albumRole(album, ctx.user.id) // "owner" | "editor" | "viewer" | null: check bef
 ## Manifest (`public/ica-app.json`)
 
 Required fields: `id`, `name`, `version` (semver; must equal the git release tag), and `engines.ica` (`^1.0.0`).
-Recommended: `engines.immich` (e.g. `>=3.0.0 <5.0.0`), `description`, `author`, `license`, `icon` (a square SVG or PNG in `public/`).
+Recommended: `engines.immich` (e.g. `>=3.0.0 <5.0.0`), `description`, `author`, `license`, `icon` (a square SVG or PNG in `public/`,
+at most 48 KiB, or the App Store can't show it before install).
 Optional: `navigation` (up to 10 `{label, path}` sidebar entries) and `settings` (`key`, `type`
 `string|number|boolean|select`, `label`, `default`, `options`, `min`/`max`, `scope` `user|global`).
 The `$schema` line gives editor completion. `ica-app validate` is the source of truth.

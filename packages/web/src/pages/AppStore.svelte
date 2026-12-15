@@ -160,14 +160,14 @@
   {@const mine = byRepo.get(r.repo.toLowerCase())}
   {@const perms = r.permissions ?? []}
   <div class="card shelf">
-    <AppIcon name={r.name} src={mine?.iconUrl ?? null} size={64} />
+    <AppIcon name={r.name} src={mine?.iconUrl ?? r.icon ?? null} size={64} />
     <div class="info">
       <div class="row tight"><strong>{r.name}</strong>{#if r.version}<span class="muted small">v{r.version}</span>{/if}</div>
       {#if r.author}<span class="muted small">by {r.author}</span>{/if}
       <p class="muted small m0 clamp">{r.description ?? ""}</p>
       <div class="row stats small muted">
-        {#if r.stars !== undefined}<span title="GitHub stars">★ {compact.format(r.stars)}</span>{/if}
-        {#if r.downloads !== undefined}<span title="Downloads of ica-app.zip across all releases (installs and updates)">⤓ {compact.format(r.downloads)}</span>{/if}
+        {#if r.stars !== undefined}<span class="stat" title="GitHub stars"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z" /></svg>{compact.format(r.stars)}</span>{/if}
+        {#if r.downloads !== undefined}<span class="stat" title="Downloads of ica-app.zip across all releases (installs and updates)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg>{compact.format(r.downloads)}</span>{/if}
         {#if r.updatedAt}<span title={`Latest release ${day.format(new Date(r.updatedAt))}${r.publishedAt ? `, first release ${day.format(new Date(r.publishedAt))}` : ""}`}>Updated {ago(r.updatedAt)}</span>{/if}
       </div>
       {#if r.blocked || r.compatible === false || r.network?.length || perms.length || r.categories.length}
@@ -363,6 +363,8 @@
   .search { width: 220px; }
   .sort { width: auto; }
   .stats { gap: 12px; }
+  .stat { display: inline-flex; align-items: center; gap: 3px; }
+  .stat svg { width: 13px; height: 13px; }
   .shelf { display: flex; gap: 14px; align-items: center; padding: 14px; transition: transform .15s, box-shadow .15s; }
   .shelf:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgb(0 0 0 / .08); }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }

@@ -15,6 +15,8 @@ export interface RegistryEntry {
   immich?: string;
   permissions?: string[];
   network?: string[];
+  /** A data: URL (svg, png, webp or jpeg), shown in the store before the app is installed. */
+  icon?: string;
   stars?: number;
   downloads?: number;
   publishedAt?: string;
@@ -34,6 +36,8 @@ export interface Registry {
 }
 
 let cache: Registry | null = null;
+const ICON_RE = /^data:image\/(?:svg\+xml|png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/;
+const MAX_ICON_CHARS = 70_000; // about 48 KiB of image as base64
 const TTL = 60 * 60 * 1000;
 
 function sanitize(raw: unknown, source: string): Registry {
@@ -56,6 +60,7 @@ function sanitize(raw: unknown, source: string): Registry {
       recommended: e.recommended === true,
       license: str(e.license, 60), version: str(e.version, 60), immich: str(e.immich, 100),
       permissions: strs(e.permissions, 100, 60), network: strs(e.network, 20, 200),
+      icon: typeof e.icon === "string" && e.icon.length <= MAX_ICON_CHARS && ICON_RE.test(e.icon) ? e.icon : undefined,
       stars: count(e.stars), downloads: count(e.downloads), publishedAt: date(e.publishedAt), updatedAt: date(e.updatedAt),
     });
   }

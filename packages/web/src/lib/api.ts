@@ -73,7 +73,7 @@ export interface StagedPreview {
 }
 export interface RegistryApp {
   repo: string; id: string; name: string; description?: string; author?: string; categories: string[]; recommended: boolean;
-  license?: string; version?: string; immich?: string; permissions?: string[]; network?: string[];
+  license?: string; version?: string; immich?: string; icon?: string; permissions?: string[]; network?: string[];
   stars?: number; downloads?: number; publishedAt?: string; updatedAt?: string;
   installedVersion: string | null; blocked: { reason: string; severity: string } | null; compatible: boolean | null;
 }

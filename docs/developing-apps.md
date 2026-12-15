@@ -265,7 +265,8 @@ nightly from GitHub. To be listed:
 
 The repo must be public and not a fork or archived. Its newest stable release must have an `ica-app.zip` whose
 `ica-app.json` passes `ica-app validate` and matches the release tag. The listing shows your stars, the total
-downloads of `ica-app.zip`, the dates of your first and latest releases, and the permissions you request.
+downloads of `ica-app.zip`, the dates of your first and latest releases, and the permissions you request. Your
+manifest's `icon` is shown too, if it is an SVG, PNG, WebP or JPEG of at most 48 KiB; keep it small.
 
 New apps are listed under **Community apps: not reviewed**. To be listed as **Recommended**, open a pull
 request adding your repository to `registry/curated.json`. A maintainer reviews the code and the permissions

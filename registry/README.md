@@ -8,7 +8,8 @@ runs it nightly and publishes the result to GitHub Pages:
 
 A repository is listed if it is public, is not a fork or archived, and has the GitHub topic
 **`immich-community-app`**, or if it appears in `curated.json`'s `recommended` list. Its newest stable release
-must also carry an `ica-app.zip` whose `ica-app.json` passes validation and matches the release tag. The build log
+must also carry an `ica-app.zip` whose `ica-app.json` passes validation and matches the release tag. The app's
+icon (SVG, PNG, WebP or JPEG, at most 48 KiB) is embedded as a data URL, so the store shows it without extra requests. The build log
 (on the workflow run's summary page) says why each repo was skipped.
 
 ## `curated.json`

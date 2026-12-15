@@ -41,8 +41,8 @@ test("registry lists discovered apps with stats and Immich compatibility; drops 
     generatedAt: "2026-12-15T03:23:00Z",
     apps: [
       { repo: "team/reviewed", id: "reviewed", name: "Reviewed", recommended: true, stars: 12, downloads: 340, version: "1.2.0",
-        immich: ">=3.0.0 <5.0.0", permissions: ["asset.read"], network: [], publishedAt: "2026-10-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" },
-      { repo: "someone/new", id: "new-app", name: "New", recommended: false, immich: ">=9.0.0", stars: -4, downloads: "lots", updatedAt: "yesterday" },
+        immich: ">=3.0.0 <5.0.0", permissions: ["asset.read"], network: [], icon: "data:image/svg+xml;base64,PHN2Zy8+", publishedAt: "2026-10-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z" },
+      { repo: "someone/new", id: "new-app", name: "New", recommended: false, immich: ">=9.0.0", icon: "javascript:alert(1)", stars: -4, downloads: "lots", updatedAt: "yesterday" },
       { repo: "someone/no-range", id: "no-range", name: "No range" },
       { repo: "not a repo", id: "x", name: "X" },
     ],
@@ -57,6 +57,8 @@ test("registry lists discovered apps with stats and Immich compatibility; drops 
   assert.equal(reviewed.stars, 12);
   assert.equal(reviewed.downloads, 340);
   assert.equal(reviewed.updatedAt, "2026-12-01T00:00:00Z");
+  assert.equal(reviewed.icon, "data:image/svg+xml;base64,PHN2Zy8+");
+  assert.equal(fresh.icon, undefined);
   assert.equal(fresh.stars, undefined);
   assert.equal(fresh.downloads, undefined);
   assert.equal(fresh.updatedAt, undefined);

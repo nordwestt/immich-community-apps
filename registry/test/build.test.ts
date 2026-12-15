@@ -78,11 +78,24 @@ test("lists repos with a valid latest release; skips the rest with a reason", as
   assert.equal(w.recommended, false);
   assert.equal(w.author, "jane");
   assert.equal(w.license, "MIT");
+  assert.equal(w.icon, null); // no icon in its manifest
+  const folder = reg.apps.find((a) => a.id === "folder-app")!;
+  assert.equal(folder.icon, `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}`); // found inside dist/
   assert.deepEqual(reg.blocked, curated.blocked);
   for (const [repo, why] of [["x/no-release", "no stable release"], ["x/no-asset", "no stable release"], ["x/mismatch", "does not match"],
     ["x/greedy", "invalid manifest"], ["x/missing-icon", "invalid manifest"], ["evil/app", "blocked"]]) {
     assert.ok(logs.some((l) => l.startsWith(`skip ${repo}:`) && l.includes(why!)), `${repo} should be skipped for "${why}": ${logs.join("\n")}`);
   }
+});
+
+test("icons that are too big or not images are left out", async () => {
+  const big = "<svg>" + "x".repeat(60 * 1024) + "</svg>";
+  const { f } = fakeGithub([
+    { name: "a/big", releases: [{ tag: "v1.0.0", zip: zip(manifest("big", "1.0.0", { icon: "icon.svg" }), { "icon.svg": big }), date: "2026-09-01T00:00:00Z" }] },
+    { name: "a/gif", releases: [{ tag: "v1.0.0", zip: zip(manifest("gif", "1.0.0", { icon: "icon.gif" }), { "icon.gif": "GIF89a" }), date: "2026-09-01T00:00:00Z" }] },
+  ]);
+  const reg = await buildRegistry({ curated: { recommended: [], blocked: [] }, fetch: f, log: () => {} });
+  assert.deepEqual(reg.apps.map((a) => [a.id, a.icon]), [["big", null], ["gif", null]]);
 });
 
 test("recommended repos are included without the topic and sorted first", async () => {

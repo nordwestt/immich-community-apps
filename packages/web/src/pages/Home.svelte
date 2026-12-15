@@ -47,7 +47,7 @@
       {/each}
       {#if session.user?.isAdmin}
         <a class="tile add" href="/store" use:link style="--i:{list.length}">
-          <span class="icon"><span class="plus">＋</span></span>
+          <span class="icon"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></span>
           <span class="name">Get more apps</span>
         </a>
       {/if}
@@ -80,6 +80,7 @@
   .nudge .pip { position: static; display: inline-block; margin-right: 4px; }
   .add .icon { width: 84px; height: 84px; border-radius: 20px; display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--fg) 25%, transparent);
     color: var(--muted); font-size: 2rem; }
+  .add .plus { width: 34px; height: 34px; }
   .add:hover .icon { color: var(--primary); border-color: var(--primary); }
   .add .name { color: var(--muted); }
   .empty { margin: 44px auto 0; max-width: 460px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px; }
