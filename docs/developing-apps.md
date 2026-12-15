@@ -69,6 +69,10 @@ sandboxed by **both** the iframe attribute and a `Content-Security-Policy` respo
 | Show toasts, confirms and external links via `ctx.ui` | `alert()`/`confirm()`, `window.open`, `target=_blank` links (popups are blocked) |
 | Route within your app via `ctx.router` | Navigate the frame to another page. **The host kills an app whose frame navigates away.** |
 
+The frame fills the window above the ICA dock. Users can set the dock to hide automatically (and put the
+whole browser in full screen) from the shell, so your app may get anything from a narrow phone screen to
+the full display; with auto-hide on, the dock briefly overlaps the bottom of the frame while it's shown. Use a fluid layout and don't assume a fixed width. Apps don't need to do anything to support this.
+
 Why so strict? Users install apps from arbitrary repositories. The sandbox makes sure an app can only do
 what the user approved: it never sees Immich credentials, other apps' data or the ICA session, and it
 cannot quietly send photos elsewhere. Details: [research/sandbox.md](research/sandbox.md).

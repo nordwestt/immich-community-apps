@@ -1,0 +1,327 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import { api, type AppSummary, type StagedPreview } from "../lib/api.ts";
+  import { apps, confirmDialog, errorMessage, link, loadApps, navigate, route, status, toast } from "../lib/state.svelte.ts";
+  import InstallPreview from "../lib/InstallPreview.svelte";
+  import AppIcon from "../lib/AppIcon.svelte";
+  import PermissionList from "../lib/PermissionList.svelte";
+
+  let { tab }: { tab: "discover" | "installed" | "updates" } = $props();
+
+  // ------------------------------------------------------------ shared
+  let busy = $state<string | null>(null);
+  let preview = $state<StagedPreview | null>(null);
+  let error = $state<{ message: string; details?: any } | null>(null);
+
+  const withUpdates = $derived(apps.list.filter((a) => a.updateAvailable));
+  const byRepo = $derived(new Map(apps.list.filter((a) => a.repo).map((a) => [a.repo!.toLowerCase(), a])));
+
+  async function act(id: string, fn: () => Promise<unknown>, ok?: string) {
+    busy = id;
+    try {
+      await fn();
+      if (ok) toast(ok, "success");
+      await loadApps();
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    } finally {
+      busy = null;
+    }
+  }
+
+  // ------------------------------------------------------------ discover
+  let repo = $state("");
+  let registry = $state<{ source: string | null; apps: any[] } | null>(null);
+  let registryError = $state<string | null>(null);
+  let devUrl = $state("http://localhost:5173");
+
+  onMount(async () => {
+    try {
+      registry = await api("GET", "/api/registry");
+    } catch (e) {
+      registryError = errorMessage(e);
+    }
+  });
+
+  async function check(r = repo) {
+    busy = `repo:${r}`;
+    error = null;
+    try {
+      preview = await api<StagedPreview>("POST", "/api/admin/apps/preview", { repo: r });
+    } catch (e: any) {
+      error = { message: errorMessage(e), details: e.details };
+    } finally {
+      busy = null;
+    }
+  }
+
+  async function upload(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
+    if (!f) return;
+    busy = "upload";
+    error = null;
+    try {
+      preview = await api<StagedPreview>("POST", "/api/admin/apps/upload", undefined, { raw: f, contentType: "application/zip" });
+    } catch (err: any) {
+      error = { message: errorMessage(err), details: err.details };
+    } finally {
+      busy = null;
+      input.value = "";
+    }
+  }
+
+  async function registerDev() {
+    busy = "dev";
+    error = null;
+    try {
+      const base = devUrl.replace(/\/$/, "");
+      const res = await fetch(`${base}/ica-app.json`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Could not fetch ${base}/ica-app.json (HTTP ${res.status})`);
+      const manifest = await res.json();
+      const r = await api("POST", "/api/admin/dev-apps", { devUrl: base, manifest });
+      await api("POST", `/api/apps/${r.id}/grant`).catch(() => undefined);
+      await loadApps();
+      toast(`Dev app ${r.id} registered`, "success");
+      navigate(`/apps/${r.id}`);
+    } catch (e: any) {
+      error = { message: errorMessage(e) + (e instanceof TypeError ? " (is the dev server running with CORS enabled?)" : ""), details: e.details };
+    } finally {
+      busy = null;
+    }
+  }
+
+  // ------------------------------------------------------------ installed & updates
+  let expanded = $state<string | null>(null);
+  const focusId = $derived(new URLSearchParams(route.path.split("?")[1] ?? "").get("app"));
+  $effect(() => {
+    const id = focusId;
+    if (!id || tab !== "installed") return;
+    expanded = id;
+    void tick().then(() => document.getElementById(`app-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  });
+
+  const toggle = (a: AppSummary) => act(a.id, () => api("POST", `/api/admin/apps/${a.id}/${a.enabled ? "disable" : "enable"}`), `${a.name} ${a.enabled ? "disabled" : "enabled"}`);
+  const checkOne = (id: string) => act(id, async () => {
+    const r = await api("POST", `/api/admin/apps/${id}/check-update`);
+    if (r.lastError) throw new Error(r.lastError);
+    toast(r.updateAvailable ? `Update available: v${r.updateAvailable}` : "Up to date");
+  });
+  async function checkAll() {
+    const gh = apps.list.filter((a) => a.source === "github");
+    await act("all", async () => {
+      const results = await Promise.allSettled(gh.map((a) => api("POST", `/api/admin/apps/${a.id}/check-update`)));
+      const failed = results.filter((r) => r.status === "rejected" || r.value?.lastError).length;
+      if (failed) toast(`${failed} of ${gh.length} app(s) could not be checked`, "error");
+    });
+    toast(withUpdates.length ? `${withUpdates.length} update(s) available` : "Everything is up to date", withUpdates.length ? "info" : "success");
+  }
+  const update = (id: string) => act(id, async () => (preview = await api<StagedPreview>("POST", `/api/admin/apps/${id}/update`)));
+  async function rollback(a: AppSummary) {
+    if (!(await confirmDialog({ title: `Roll back ${a.name} to v${a.previousVersion}?`, confirmText: "Roll back" }))) return;
+    await act(a.id, () => api("POST", `/api/admin/apps/${a.id}/rollback`), `Rolled back to v${a.previousVersion}`);
+  }
+  async function uninstall(a: AppSummary) {
+    if (!(await confirmDialog({ title: `Uninstall ${a.name}?`, message: "All users' API keys for this app are revoked and all of its stored data is deleted. This cannot be undone.", confirmText: "Uninstall", danger: true }))) return;
+    await act(a.id, () => api("DELETE", `/api/admin/apps/${a.id}`), `${a.name} uninstalled`);
+  }
+  const date = (t?: number | null) => (t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "never");
+  const sourceLabel = (a: AppSummary) => (a.repo ? `github.com/${a.repo}` : (a.devUrl ?? "uploaded bundle"));
+</script>
+
+<div class="page store">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5 17 17.5M14.5 4.5 7 17.5M4 14h7M14 14h6" /></svg>
+    </div>
+    <div>
+      <h1>App Store</h1>
+      <p class="muted m0">Find community apps for your Immich library, and keep the ones you have fresh.</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <a role="tab" href="/store" use:link aria-selected={tab === "discover"} class:on={tab === "discover"}>Discover</a>
+    <a role="tab" href="/store/installed" use:link aria-selected={tab === "installed"} class:on={tab === "installed"}>Installed <span class="n">{apps.list.length}</span></a>
+    <a role="tab" href="/store/updates" use:link aria-selected={tab === "updates"} class:on={tab === "updates"}>Updates {#if withUpdates.length}<span class="n hot">{withUpdates.length}</span>{/if}</a>
+  </div>
+
+  {#if error}
+    <div class="notice bad small">{error.message}
+      {#if Array.isArray(error.details)}<ul>{#each error.details as d}<li><code>{d.path || "(root)"}</code> {d.message ?? d}</li>{/each}</ul>{/if}</div>
+  {/if}
+
+  {#if tab === "discover"}
+    <section class="stack">
+      <h2>From the community registry</h2>
+      {#if registryError}<div class="notice warn small">{registryError}</div>
+      {:else if !registry}<div class="spinner"></div>
+      {:else if !registry.source}<div class="card small muted">No registry configured. Set <code>ICA_REGISTRY_URL</code> to browse a curated list of apps, or install one straight from GitHub below.</div>
+      {:else if registry.apps.length === 0}<p class="muted small">The registry is empty.</p>
+      {:else}
+        <div class="grid">
+          {#each registry.apps as r}
+            {@const mine = byRepo.get(String(r.repo).toLowerCase())}
+            <div class="card shelf">
+              <AppIcon name={r.name} src={mine?.iconUrl ?? null} size={64} />
+              <div class="info">
+                <div class="row tight"><strong>{r.name}</strong>{#if r.recommended}<span class="badge ok">★ Recommended</span>{/if}{#if r.blocked}<span class="badge bad">{r.blocked.severity}</span>{/if}</div>
+                <p class="muted small m0 clamp">{r.description ?? ""}</p>
+                <a class="small repo" href={`https://github.com/${r.repo}`} target="_blank" rel="noreferrer">{r.repo}</a>
+              </div>
+              <div class="cta">
+                {#if mine?.updateAvailable}<button class="get" disabled={!!busy} onclick={() => update(mine.id)}>Update</button>
+                {:else if mine}<a class="get open" href={`/apps/${mine.id}`} use:link>Open</a>
+                {:else if r.installedVersion}<span class="badge">installed</span>
+                {:else}<button class="get" disabled={!!busy || r.blocked?.severity === "critical"} onclick={() => check(r.repo)}>{busy === `repo:${r.repo}` ? "…" : "Get"}</button>{/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </section>
+
+    <section class="card stack">
+      <h3>Install from GitHub</h3>
+      <p class="muted small m0">Paste the repository of an Immich Community App. ICA installs its latest GitHub release containing an <code>ica-app.zip</code> asset.</p>
+      <form class="row" onsubmit={(e) => { e.preventDefault(); check(); }}>
+        <input class="input grow" placeholder="https://github.com/owner/repo" bind:value={repo} required />
+        <button class="btn primary" disabled={!!busy}>{busy === `repo:${repo}` ? "Checking…" : "Check"}</button>
+      </form>
+      <div class="row small muted">or <label class="btn sm">{busy === "upload" ? "Uploading…" : "Upload .zip"}<input type="file" accept=".zip,application/zip" hidden onchange={upload} /></label></div>
+    </section>
+
+    {#if status.ica?.devMode}
+      <section class="card stack">
+        <h3>Developer: register a dev server <span class="badge warn">dev mode</span></h3>
+        <p class="muted small m0">Point to a running app dev server (e.g. <code>pnpm dev</code> in the app template). It must serve <code>ica-app.json</code> with CORS enabled.</p>
+        <div class="row"><input class="input grow" bind:value={devUrl} /><button class="btn" disabled={!!busy} onclick={registerDev}>Register</button></div>
+      </section>
+    {/if}
+
+  {:else if tab === "installed"}
+    {#if apps.immichVersion}<p class="muted small">Connected to Immich v{apps.immichVersion}. Updates are checked automatically; nothing is updated without your approval.</p>{/if}
+    {#if apps.list.length === 0}
+      <div class="card empty"><div class="big">🧺</div><h3>Nothing installed yet</h3><a class="btn primary" href="/store" use:link>Discover apps</a></div>
+    {/if}
+    <div class="stack">
+      {#each apps.list as a (a.id)}
+        <div class="card item" id={`app-${a.id}`} class:off={!a.enabled} class:focus={focusId === a.id}>
+          <div class="row top">
+            <AppIcon name={a.name} src={a.iconUrl} size={56} />
+            <div class="grow">
+              <div class="row tight"><strong class="name">{a.name}</strong><span class="badge">v{a.version}</span>
+                {#if !a.enabled}<span class="badge">disabled</span>{/if}
+                {#if a.source === "dev"}<span class="badge warn">dev</span>{:else if a.source === "upload"}<span class="badge">uploaded</span>{/if}
+                {#if a.recommended}<span class="badge ok">recommended</span>{/if}
+                {#if !a.compatible}<span class="badge bad" title={a.compatibilityReasons.join("; ")}>incompatible</span>{/if}
+                {#if a.updateAvailable}<span class="badge info">v{a.updateAvailable} available</span>{/if}
+                {#if a.blocked}<span class="badge bad" title={a.blocked.reason}>registry: {a.blocked.severity}</span>{/if}
+              </div>
+              <div class="small muted">{sourceLabel(a)} · updated {date(a.updatedAt)} · last check {date(a.lastCheckedAt)}</div>
+              {#if a.lastError}<div class="small err">{a.lastError}</div>{/if}
+            </div>
+            <div class="cta">
+              {#if a.updateAvailable}<button class="get" disabled={busy === a.id} onclick={() => update(a.id)}>Update</button>
+              {:else if a.enabled}<a class="get open" href={`/apps/${a.id}`} use:link>Open</a>{/if}
+            </div>
+          </div>
+          <div class="row actions">
+            <button class="btn sm" disabled={busy === a.id} onclick={() => toggle(a)}>{a.enabled ? "Disable" : "Enable"}</button>
+            {#if a.source === "github"}<button class="btn sm" disabled={busy === a.id} onclick={() => checkOne(a.id)}>Check for updates</button>{/if}
+            {#if a.previousVersion}<button class="btn sm" disabled={busy === a.id} onclick={() => rollback(a)}>Roll back to v{a.previousVersion}</button>{/if}
+            {#if a.settings.length}<a class="btn sm" href={`/app-settings/${a.id}`} use:link>Settings</a>{/if}
+            <button class="btn sm ghost" aria-expanded={expanded === a.id} onclick={() => (expanded = expanded === a.id ? null : a.id)}>{expanded === a.id ? "Hide details" : "Details"}</button>
+            <span class="spacer"></span>
+            <button class="btn sm ghost danger-text" disabled={busy === a.id} onclick={() => uninstall(a)}>Uninstall</button>
+          </div>
+          {#if expanded === a.id}
+            <div class="details small">
+              <PermissionList permissions={a.permissions} network={a.network} />
+              {#if a.sha256}<p class="muted">Bundle sha256: <code>{a.sha256}</code></p>{/if}
+              {#if !a.compatible}<p class="err">{a.compatibilityReasons.join("; ")}</p>{/if}
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+
+  {:else}
+    <div class="row">
+      <p class="muted small m0">{withUpdates.length ? `${withUpdates.length} app${withUpdates.length > 1 ? "s have" : " has"} an update waiting for your review.` : "Updates are checked automatically, or you can check now."}</p>
+      <span class="spacer"></span>
+      <button class="btn sm" disabled={!!busy} onclick={checkAll}>{busy === "all" ? "Checking…" : "Check for updates"}</button>
+    </div>
+    {#if withUpdates.length === 0}
+      <div class="card empty"><div class="big">🎉</div><h3>You're all up to date</h3><p class="muted small m0">Every installed app is on its latest release.</p></div>
+    {:else}
+      <div class="stack">
+        {#each withUpdates as a (a.id)}
+          <div class="card item">
+            <div class="row top">
+              <AppIcon name={a.name} src={a.iconUrl} size={56} />
+              <div class="grow">
+                <strong class="name">{a.name}</strong>
+                <div class="small muted">v{a.version} → <b class="new">v{a.updateAvailable}</b> · {sourceLabel(a)}</div>
+              </div>
+              <div class="cta"><button class="get" disabled={busy === a.id} onclick={() => update(a.id)}>{busy === a.id ? "…" : "Update"}</button></div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  {/if}
+</div>
+
+{#if preview}
+  <InstallPreview {preview} onclose={() => (preview = null)} ondone={(id) => navigate(`/apps/${id}`)} />
+{/if}
+
+<style>
+  .store { display: flex; flex-direction: column; gap: 18px; max-width: 1000px; margin: 0 auto; }
+  .hero { display: flex; gap: 16px; align-items: center; padding-top: 8px; }
+  .hero h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
+  .logo { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; color: #fff; flex: none;
+    background: linear-gradient(160deg, #39c6ff, #2a62f0); box-shadow: 0 8px 24px rgb(42 98 240 / .35); }
+  .logo svg { width: 34px; height: 34px; }
+  .tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px); }
+  .tabs a { padding: 7px 16px; border-radius: 999px; color: var(--muted); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+  .tabs a:hover { text-decoration: none; color: var(--fg); }
+  .tabs a.on { background: var(--primary); color: var(--primary-fg); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 40%, transparent); }
+  .n { font-size: .72rem; font-weight: 800; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); line-height: 18px; }
+  .n.hot { background: #ff3b30; color: #fff; }
+  h2 { margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .shelf { display: flex; gap: 14px; align-items: center; padding: 14px; transition: transform .15s, box-shadow .15s; }
+  .shelf:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgb(0 0 0 / .08); }
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .repo { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tight { gap: 6px; }
+  .cta { flex: none; }
+  /* App-store style pill buttons */
+  .get { display: inline-block; min-width: 72px; text-align: center; padding: 5px 16px; border-radius: 999px; border: 0; cursor: pointer;
+    font: inherit; font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em;
+    background: color-mix(in srgb, var(--primary) 14%, var(--bg)); color: var(--primary); transition: transform .1s, filter .1s; }
+  .get:hover:not(:disabled) { text-decoration: none; filter: brightness(.96); }
+  .get:active:not(:disabled) { transform: scale(.94); }
+  .get:disabled { opacity: .5; cursor: default; }
+  .get.open { background: var(--primary); color: var(--primary-fg); }
+  .item .top { align-items: center; flex-wrap: nowrap; }
+  .item .name { font-size: 1.05rem; }
+  .item.focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .actions { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); gap: 6px; }
+  .danger-text { color: var(--danger); }
+  .grow { flex: 1; min-width: 0; }
+  form .grow { min-width: 200px; width: auto; }
+  .off { opacity: .7; }
+  .err { color: var(--danger); }
+  .new { color: var(--success); }
+  .details { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+  .empty { text-align: center; padding: 36px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .empty h3 { margin: 0; }
+  .big { font-size: 2.6rem; line-height: 1; }
+  .m0 { margin: 0; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } .hero h1 { font-size: 1.6rem; } }
+</style>

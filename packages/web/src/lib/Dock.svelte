@@ -1,0 +1,268 @@
+<script lang="ts">
+  import { api } from "./api.ts";
+  import AppIcon from "./AppIcon.svelte";
+  import { apps, layout, navigate, route, session, setDockAutoHide, setTheme, status, theme, toast, toggleFullscreen } from "./state.svelte.ts";
+
+  const BASE = matchMedia("(max-width: 760px)").matches ? 42 : 50; // icon size at rest, px
+  const MAG = 0.6; // extra scale for the icon right under the pointer
+  const REACH = 130; // px from the pointer at which magnification fades out
+
+  const path = $derived(route.path.split("?")[0]!);
+  const appMatch = $derived(path.match(/^\/(?:apps|app-settings)\/([a-z0-9-]+)/));
+  const usable = $derived(apps.list.filter((a) => a.enabled));
+  const updates = $derived(apps.list.filter((a) => a.updateAvailable).length);
+  const immichDown = $derived(!!status.immich && !status.immich.reachable);
+
+  type Item = { key: string; label: string; href: string; active: boolean };
+  const items = $derived<Item[]>([
+    { key: "home", label: "Home", href: "/", active: path === "/" },
+    ...usable.map((a) => ({ key: `app:${a.id}`, label: a.name, href: `/apps/${a.id}`, active: appMatch?.[1] === a.id })),
+    ...(session.user?.isAdmin ? [{ key: "store", label: "App Store", href: "/store", active: path.startsWith("/store") || path === "/manage" }] : []),
+    { key: "settings", label: "Settings", href: "/settings", active: path === "/settings" },
+  ]);
+
+  // ------------------------------------------------------------ magnification
+  const canMagnify = matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scales = $state<Record<string, number>>({});
+  let centers: Record<string, number> = {};
+  let dockEl = $state<HTMLElement>();
+
+  function measure() {
+    centers = {};
+    dockEl?.querySelectorAll<HTMLElement>("[data-key]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      centers[el.dataset.key!] = r.left + r.width / 2;
+    });
+  }
+  function onMove(e: PointerEvent) {
+    if (!canMagnify || e.pointerType !== "mouse" || menu) return;
+    if (!Object.keys(centers).length) measure();
+    const next: Record<string, number> = {};
+    for (const [k, c] of Object.entries(centers)) {
+      const d = Math.abs(e.clientX - c) / REACH;
+      next[k] = d >= 1 ? 1 : 1 + MAG * Math.cos((d * Math.PI) / 2) ** 2;
+    }
+    scales = next;
+  }
+  function onLeave() {
+    scales = {};
+    centers = {};
+    scheduleHide();
+  }
+  const size = (k: string) => Math.round(BASE * (scales[k] ?? 1));
+
+  // ------------------------------------------------------------ click, bounce, menus
+  let bouncing = $state<string | null>(null);
+  let menu = $state<string | null>(null);
+
+  function open(it: Item, e: MouseEvent) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    // Clicking the app you're already in shows its pages, like a dock's window list.
+    if (it.active && it.key.startsWith("app:")) {
+      menu = menu === it.key ? null : it.key;
+      return;
+    }
+    menu = null;
+    if (!it.active && it.key.startsWith("app:") && canMagnify) {
+      bouncing = it.key;
+      setTimeout(() => (bouncing === it.key ? (bouncing = null) : null), 700);
+    }
+    navigate(it.href);
+  }
+  function context(it: Item, e: MouseEvent) {
+    if (!it.key.startsWith("app:")) return;
+    e.preventDefault();
+    menu = menu === it.key ? null : it.key;
+  }
+  function go(href: string) {
+    menu = null;
+    navigate(href);
+  }
+  function onWindowPointer(e: PointerEvent) {
+    if (menu && !(e.target as Element).closest?.(".menu, .tile")) menu = null;
+  }
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "Escape") menu = null;
+  }
+
+  async function logout() {
+    menu = null;
+    await api("POST", "/api/auth/logout").catch(() => undefined);
+    session.user = null;
+    apps.list = [];
+    navigate("/login");
+    toast("Signed out");
+  }
+
+  // ------------------------------------------------------------ auto-hide
+  let peek = $state(false);
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+  function show() {
+    clearTimeout(hideTimer);
+    peek = true;
+  }
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => (peek = false), 500);
+  }
+  const hidden = $derived(layout.dockAutoHide && !peek && !menu);
+
+  const initial = $derived((session.user?.name ?? "?").trim().slice(0, 1).toUpperCase());
+</script>
+
+<svelte:window onpointerdown={onWindowPointer} onkeydown={onKey} />
+
+{#snippet glyph(key: string)}
+  {#if key === "home"}
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor">{#each [5, 12, 19] as y}{#each [5, 12, 19] as x}<circle cx={x} cy={y} r="2.3" />{/each}{/each}</g></svg>
+  {:else if key === "store"}
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5 17 17.5M14.5 4.5 7 17.5M4 14h7M14 14h6" /></svg>
+  {:else if key === "settings"}
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+  {/if}
+{/snippet}
+
+{#snippet tile(it: Item, iconSrc: string | null)}
+  {@const s = size(it.key)}
+  <div class="slot" data-key={it.key}>
+    <a href={it.href} class="tile" class:bounce={bouncing === it.key} aria-label={it.label} aria-current={it.active ? "page" : undefined}
+       onclick={(e) => open(it, e)} oncontextmenu={(e) => context(it, e)}>
+      {#if it.key.startsWith("app:")}
+        <AppIcon name={it.label} src={iconSrc} size={s} />
+      {:else}
+        <span class="sys {it.key}" style="width:{s}px;height:{s}px;border-radius:{s * 0.24}px">{@render glyph(it.key)}</span>
+      {/if}
+      {#if it.key === "store" && updates}<span class="count">{updates}</span>{/if}
+      {#if it.key === "settings" && immichDown}<span class="count bad" title="Immich unreachable">!</span>{/if}
+    </a>
+    {#if menu !== it.key}<span class="label">{it.label}{#if it.key === "settings" && immichDown} · Immich unreachable{/if}</span>{/if}
+    <span class="dot" class:on={it.active}></span>
+    {#if menu === it.key}
+      {@const a = usable.find((x) => `app:${x.id}` === it.key)}
+      {#if a}
+        <div class="menu" role="menu">
+          <div class="head">{a.name}<small>v{a.version}{a.author ? ` · ${a.author}` : ""}</small></div>
+          {#each a.navigation.length ? a.navigation : [{ label: "Open", path: "/" }] as n}
+            <button role="menuitem" onclick={() => go(`/apps/${a.id}${n.path === "/" ? "" : n.path}`)}
+              class:current={appMatch?.[1] === a.id && path === `/apps/${a.id}${n.path === "/" ? "" : n.path}`}>{n.label}</button>
+          {/each}
+          <hr />
+          <button role="menuitem" onclick={() => go(`/app-settings/${a.id}`)} class:current={path === `/app-settings/${a.id}`}>Settings & data</button>
+          {#if session.user?.isAdmin}<button role="menuitem" onclick={() => go(`/store/installed?app=${a.id}`)}>Manage in App Store</button>{/if}
+        </div>
+      {/if}
+    {/if}
+  </div>
+{/snippet}
+
+{#if layout.dockAutoHide}
+  <div class="hotzone" aria-hidden="true" onpointerenter={show}></div>
+{/if}
+
+<nav class="dock-wrap" class:hidden aria-label="Dock" onpointerenter={show} onpointerleave={onLeave} onfocusin={show} onfocusout={scheduleHide}>
+  <div class="dock" bind:this={dockEl} onpointermove={onMove} role="toolbar" tabindex="-1">
+    {@render tile(items[0]!, null)}
+    {#if usable.length}<span class="sep"></span>{/if}
+    {#each usable as a (a.id)}
+      {@render tile(items.find((i) => i.key === `app:${a.id}`)!, a.iconUrl)}
+    {/each}
+    <span class="sep"></span>
+    {#each items.filter((i) => i.key === "store" || i.key === "settings") as it (it.key)}
+      {@render tile(it, null)}
+    {/each}
+    <div class="slot" data-key="me">
+      <button class="tile" aria-label="Account" aria-haspopup="menu" aria-expanded={menu === "me"} onclick={() => (menu = menu === "me" ? null : "me")}>
+        <span class="avatar" style="width:{size('me')}px;height:{size('me')}px">{initial}</span>
+      </button>
+      {#if menu !== "me"}<span class="label">{session.user?.name}</span>{/if}
+      <span class="dot"></span>
+      {#if menu === "me"}
+        <div class="menu right" role="menu">
+          <div class="head">{session.user?.name}<small>{session.user?.email}</small></div>
+          <div class="seg" role="group" aria-label="Theme">
+            {#each [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]] as [v, l]}
+              <button class:on={theme.pref === v} onclick={() => setTheme(v as any)}>{l}</button>
+            {/each}
+          </div>
+          <button role="menuitemcheckbox" aria-checked={layout.dockAutoHide} onclick={() => setDockAutoHide(!layout.dockAutoHide)}>
+            Hide dock automatically <span class="check">{layout.dockAutoHide ? "✓" : ""}</span>
+          </button>
+          {#if layout.canFullscreen}
+            <button role="menuitem" onclick={() => { menu = null; toggleFullscreen(); }}>{layout.fullscreen ? "Exit full screen" : "Full screen"}</button>
+          {/if}
+          <hr />
+          <button role="menuitem" onclick={logout}>Sign out</button>
+        </div>
+      {/if}
+    </div>
+  </div>
+</nav>
+
+<style>
+  .dock-wrap { position: fixed; left: 0; right: 0; bottom: 10px; z-index: 900; display: flex; justify-content: center; pointer-events: none;
+    transition: transform .35s cubic-bezier(.3, 1.4, .5, 1), opacity .25s; }
+  .dock-wrap.hidden { transform: translateY(calc(100% + 16px)); opacity: 0; }
+  .hotzone { position: fixed; left: 0; right: 0; bottom: 0; height: 8px; z-index: 899; }
+  .dock { pointer-events: auto; display: flex; align-items: flex-end; gap: 6px; padding: 7px 10px 9px; max-width: calc(100vw - 20px); overflow: visible;
+    border-radius: 24px; border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+    background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(22px) saturate(1.7); -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow: 0 10px 40px rgb(0 0 0 / .18), inset 0 1px 0 rgb(255 255 255 / .25); }
+  .slot { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .tile { display: block; position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; line-height: 0;
+    transition: transform .12s; -webkit-tap-highlight-color: transparent; }
+  .tile:hover { text-decoration: none; }
+  .tile:active { transform: scale(.92); }
+  .tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+  .tile :global(.app-icon), .sys, .avatar { transition: width .12s ease-out, height .12s ease-out, font-size .12s ease-out;
+    box-shadow: 0 3px 10px rgb(0 0 0 / .18), inset 0 0 0 1px rgb(255 255 255 / .12); }
+  .bounce { animation: bounce .7s cubic-bezier(.3, 0, .4, 1); }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-22px); } 55% { transform: translateY(0); } 72% { transform: translateY(-8px); } }
+
+  .sys { display: grid; place-items: center; color: #fff; }
+  .sys svg { width: 52%; height: 52%; }
+  .sys.home { background: linear-gradient(145deg, #ff9a6b, #f5576c 55%, #a63ff0); }
+  .sys.store { background: linear-gradient(160deg, #39c6ff, #2a62f0); }
+  .sys.settings { background: linear-gradient(160deg, #a7adbb, #646b7c); }
+  .sys.settings svg { width: 62%; height: 62%; }
+  .avatar { display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 20px; line-height: 1;
+    background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 50%, #e05fd0)); }
+
+  .count { position: absolute; top: -5px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #ff3b30; color: #fff;
+    font-size: .72rem; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+  .dot { width: 4px; height: 4px; margin-top: 3px; border-radius: 50%; background: transparent; }
+  .dot.on { background: var(--fg); opacity: .7; }
+  .sep { width: 1px; align-self: stretch; margin: 4px 4px 9px; background: color-mix(in srgb, var(--fg) 18%, transparent); }
+
+  .label { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translate(-50%, 4px); padding: 4px 10px; border-radius: 8px; white-space: nowrap;
+    background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--border); color: var(--fg);
+    font-size: .8rem; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity .12s, transform .12s; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
+  .slot:hover .label, .slot:has(.tile:focus-visible) .label { opacity: 1; transform: translate(-50%, 0); }
+
+  .menu { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); min-width: 220px; padding: 6px; border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(20px) saturate(1.6); border: 1px solid var(--border);
+    box-shadow: 0 12px 40px rgb(0 0 0 / .22); display: flex; flex-direction: column; gap: 1px; animation: pop .16s ease-out; transform-origin: bottom center; }
+  .menu.right { left: auto; right: -10px; transform: none; transform-origin: bottom right; }
+  @keyframes pop { from { opacity: 0; scale: .92; } }
+  .menu .head { padding: 6px 10px 8px; font-weight: 700; }
+  .menu .head small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+  .menu button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 8px;
+    cursor: pointer; font-size: .9rem; color: var(--fg); }
+  .menu button:hover, .menu button:focus-visible { background: var(--primary); color: var(--primary-fg); }
+  .menu button.current { font-weight: 700; }
+  .menu button.current::after { content: "•"; color: inherit; }
+  .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 6px; width: auto; }
+  .check { font-weight: 800; }
+  .seg { display: flex; gap: 2px; margin: 2px 4px 6px; padding: 3px; background: var(--surface-2); border-radius: 10px; }
+  .menu .seg button { flex: 1; justify-content: center; padding: 4px 8px; font-size: .82rem; border-radius: 7px; }
+  .menu .seg button.on { background: var(--bg); color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+
+  @media (max-width: 760px) {
+    .dock-wrap { bottom: 6px; }
+    .dock { gap: 4px; padding: 6px 8px 7px; }
+    .label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-wrap, .tile :global(.app-icon), .sys, .avatar { transition: none; }
+  }
+</style>

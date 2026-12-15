@@ -71,6 +71,29 @@ export function setTheme(pref: Mode | "auto") {
   applyTheme();
 }
 
+// ---------------------------------------------------------------- layout (dock, full screen)
+export const layout = $state<{ dockAutoHide: boolean; fullscreen: boolean; canFullscreen: boolean }>({
+  dockAutoHide: localStorage.getItem("ica-dock") === "autohide",
+  fullscreen: !!document.fullscreenElement,
+  canFullscreen: !!document.fullscreenEnabled,
+});
+/** When on, the dock slides away and comes back when the pointer reaches the bottom edge, giving apps the full window. */
+export function setDockAutoHide(on: boolean) {
+  layout.dockAutoHide = on;
+  if (on) localStorage.setItem("ica-dock", "autohide");
+  else localStorage.removeItem("ica-dock");
+}
+document.addEventListener("fullscreenchange", () => (layout.fullscreen = !!document.fullscreenElement));
+/** Puts the whole shell (not just the app frame) in full screen, so toasts and dialogs stay visible. */
+export async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch (e) {
+    toast(`Full screen isn't available: ${errorMessage(e)}`, "error");
+  }
+}
+
 /** Tokens pushed into app frames so they match the shell. Keep in sync with app.css. */
 export function themeTokens(mode: Mode): Record<string, string> {
   return mode === "dark"
