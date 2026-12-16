@@ -3,7 +3,7 @@
 **One extra container next to [Immich](https://immich.app) that lets you discover, install and use community-built
 apps.** Think HACS, but for Immich, and sandboxed.
 
-![Album Wizard running inside ICA](docs/images/album-wizard.png)
+![ICA: the home screen, dock and App Store, with the Frame, Album Wizard and Minigames apps](docs/images/showcase.jpg)
 
 - **Browse and install apps** found automatically on GitHub, with stars, downloads and release dates, reviewed apps listed first. Or paste any repository URL. You get updates, rollback and compatibility checks.
 - **Least-privilege by design.** Each app gets its *own* Immich API key, scoped to exactly what it asked for and what you approved. Immich itself enforces it.
