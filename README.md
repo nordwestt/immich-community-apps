@@ -13,6 +13,52 @@ apps.** Think HACS, but for Immich, and sandboxed.
 
 > Status: **early MVP** (milestones 1–5 implemented, see below). Not affiliated with the Immich project.
 
+## 🫵 We need YOU
+
+Immich does a great job of keeping your photos safe. ICA is about everything you might want to *do* with them,
+and the people who know what that is are you: the ones with the photo libraries.
+
+Have you ever thought "I wish Immich could…"? That's an app. Build it, and everyone running ICA can install it
+with one click. No pull request to Immich, no fork, no waiting for a roadmap.
+
+**Some apps nobody has built yet** (take one!):
+
+- 🗺️ **Trip recap**: pick a trip, get a map of where you went with the best photo from each stop
+- 👶 **Growing up**: the same person, one photo per month, played as a timelapse
+- 🧹 **Library cleanup**: find near-duplicates, screenshots and blurry shots, and archive them in bulk
+- 🎂 **Birthdays**: on someone's birthday, show a "through the years" collage of them
+- 🧩 **Who's that?**: a guessing game with faces from your own family photos
+- 📝 **Caption helper**: go through photos without a description and add them fast, keyboard only
+- 📅 **Year in review**: your year in photos, by month, ready to show at the holiday dinner
+
+Or something only you would think of. Small and personal is perfect.
+
+### You don't need to be a web developer
+
+An app is a static web page plus a small JSON file, and every new project comes with an `AGENTS.md` that teaches
+your coding agent (Claude Code, Codex, Cursor, Copilot, …) the rules. So making one looks like this:
+
+```bash
+npx @immich-community-apps/sdk init trip-recap && cd trip-recap && npm install
+claude   # or codex, cursor, …
+```
+
+> Build an app where I pick a date range, it finds the photos taken in that time, puts the places on a map, and
+> lets me make an album from the ones I select.
+
+Then ask the agent to run `npm run pack` and upload the zip in ICA (**App Store → Upload .zip**). That's your app,
+running on your own photos.
+
+### Share it
+
+Push it to GitHub, tag a release (the template's workflow builds the package), and add the
+**`immich-community-app`** topic to the repository. It shows up in every ICA's App Store by the next morning.
+
+Not ready to build? [Open an issue](https://github.com/nordwestt/immich-community-apps/issues) with your app idea, or
+help by trying apps and reporting what breaks. Everything helps.
+
+👉 [Build an app](#build-an-app) · [Developer guide](docs/developing-apps.md) · [Registry rules](registry/README.md)
+
 ## Install
 
 Add the service to the compose file you use for Immich (full example: [docker-compose.example.yml](docker-compose.example.yml)):
