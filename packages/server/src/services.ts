@@ -3,7 +3,7 @@ import type { DB } from "./db.ts";
 import type { Crypto } from "./crypto.ts";
 import type { ImmichClient } from "./immich.ts";
 
-export const ICA_VERSION = "0.1.0";
+export const ICA_VERSION = "0.2.0";
 /** Bridge protocol / host API version. Apps declare `engines.ica` against this. */
 export const HOST_API_VERSION = "1.0.0";
 

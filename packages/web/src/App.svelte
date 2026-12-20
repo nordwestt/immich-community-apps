@@ -1,10 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { setUnauthenticatedHandler } from "./lib/api.ts";
-  import { loadApps, loadSession, loadStatus, navigate, route, session } from "./lib/state.svelte.ts";
+  import { loadApps, loadSession, loadStatus, navigate, route, session, status } from "./lib/state.svelte.ts";
   import Overlays from "./lib/Overlays.svelte";
   import Dock from "./lib/Dock.svelte";
   import Login from "./pages/Login.svelte";
+  import Setup from "./pages/Setup.svelte";
   import Home from "./pages/Home.svelte";
   import AppView from "./pages/AppView.svelte";
   import AppStore from "./pages/AppStore.svelte";
@@ -36,6 +37,8 @@
 
 {#if !session.loaded}
   <div class="center"><div class="spinner"></div></div>
+{:else if status.immich && !status.immich.configured}
+  <Setup />
 {:else if !session.user || path === "/login"}
   <Login />
 {:else}

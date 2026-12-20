@@ -44,14 +44,14 @@ export async function setup(env: Record<string, string> = {}) {
     return realFetch(input, init);
   };
   const svc: Services = {
-    config, db: openDb(dataDir), crypto: Crypto.load(dataDir, null), immich: new ImmichClient(immichUrl),
+    config, db: openDb(dataDir), crypto: Crypto.load(dataDir, null), immich: new ImmichClient(config.immichUrl),
     log: { info() {}, warn() {}, error() {} }, fetch: fakeFetch,
   };
   _resetVersionCache();
   _resetRegistryCache();
   const app = createApp(svc);
   return {
-    svc, app, mock, releases, dataDir,
+    svc, app, mock, releases, dataDir, immichUrl,
     setRegistry(r: unknown) { registry = r; _resetRegistryCache(); },
     client: () => new Client(app.fetch as (r: Request) => Promise<Response>),
     async close() {

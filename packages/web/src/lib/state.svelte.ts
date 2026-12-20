@@ -31,7 +31,7 @@ export function link(node: HTMLAnchorElement) {
 
 // ---------------------------------------------------------------- session & apps
 export const session = $state<{ user: User | null; loaded: boolean }>({ user: null, loaded: false });
-export const status = $state<{ ica?: { version: string; hostApi: string; devMode: boolean }; immich?: { reachable: boolean; version?: string; error?: string; publicUrl: string | null } }>({});
+export const status = $state<{ ica?: { version: string; hostApi: string; devMode: boolean }; immich?: { reachable: boolean; version?: string; error?: string; configured: boolean; urlSource: "env" | "ui" | null; publicUrl: string | null } }>({});
 export const apps = $state<{ list: AppSummary[]; loaded: boolean; immichVersion: string | null }>({ list: [], loaded: false, immichVersion: null });
 
 export async function loadStatus() {

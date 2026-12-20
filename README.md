@@ -77,9 +77,13 @@ Add the service to the compose file you use for Immich (full example: [docker-co
 
 Open `http://<host>:2284` and sign in with your Immich account. Immich administrators can install apps.
 
+`IMMICH_URL` is optional. If you leave it out, ICA asks for the Immich URL the first time you open it and stores
+it in `/data`; Immich administrators can change it later in *Settings*. When `IMMICH_URL` is set, it always wins
+and the URL can't be changed in the UI.
+
 | Variable | Default | Purpose |
 |---|---|---|
-| `IMMICH_URL` | *(required)* | How ICA reaches Immich (internal URL) |
+| `IMMICH_URL` | – (asked for in the UI) | How ICA reaches Immich (internal URL). Overrides the URL set in the UI |
 | `IMMICH_PUBLIC_URL` | – | Browser URL of Immich, for "Open in Immich" links |
 | `PORT` | `2284` | HTTP port |
 | `ICA_BASE_PATH` | – | Serve under a sub-path, e.g. `/apps` |

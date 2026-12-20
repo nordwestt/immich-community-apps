@@ -225,3 +225,23 @@ only returns image types.
 **Trade-offs.** Two extra Immich requests per Home visit (cached for a day per asset in the browser). The image
 response carries its own `sandbox` CSP so an SVG opened directly can't script the shell's origin. Failures return
 no photos rather than an error: the backdrop is decorative.
+
+## D17. The Immich URL can be set in the UI when `IMMICH_URL` is unset
+
+**Decision.** `IMMICH_URL` is no longer required. Without it, the shell shows a setup screen on first run that
+asks for the Immich URL. `POST /api/setup/immich-url` checks that `GET /api/server/version` answers like Immich,
+stores the URL in `kv_settings` (`immich_url`) and switches the shared `ImmichClient` to it. That route needs no
+session but only works while no URL is set. Afterwards, `PUT /api/settings/immich-url` (Immich admins only)
+changes it after the same check, and deletes every session, because their Immich tokens belong to the old
+server. Grants are kept, so the same Immich reached by a new address keeps working. When `IMMICH_URL` is set it
+always wins, and both routes return `409 immich_url_from_env`.
+
+**Why.** Setting an environment variable means editing the compose file and recreating the container, which is
+a hurdle for a first try. The env var still exists for people who manage config as code, and as the way out
+when a UI-set URL stops working: no admin can sign in to fix it while Immich is unreachable.
+
+**Trade-offs.** Between start and setup, anyone who can reach ICA can choose the Immich server. A hostile server
+would then receive the passwords people type into ICA's sign-in page. This is the same first-run window that
+other self-hosted setup wizards have. It is documented in `security.md`, and admins see the URL in Settings. The
+setup route also lets an unauthenticated visitor make ICA send a single GET request (to `/api/server/version`
+on a URL they choose) until setup is done.

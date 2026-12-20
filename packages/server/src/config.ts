@@ -3,7 +3,8 @@ import path from "node:path";
 export interface Config {
   port: number;
   dataDir: string;
-  immichUrl: string;
+  /** From IMMICH_URL. Null when unset: the URL is then set in the UI and stored in the database (see immich-url.ts). */
+  immichUrl: string | null;
   immichPublicUrl: string | null;
   secret: string | null;
   basePath: string;
@@ -37,15 +38,28 @@ function trimSlash(s: string): string {
   return s.replace(/\/+$/, "");
 }
 
+/** Trim, drop trailing slashes and a trailing /api. Throws if it isn't an http(s) URL. */
+export function normalizeImmichUrl(raw: string): string {
+  const s = trimSlash(raw.trim()).replace(/\/api$/, "");
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    throw new Error(`Not a valid URL: ${raw}`);
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("The Immich URL must start with http:// or https://");
+  if (u.username || u.password || u.search || u.hash) throw new Error("The Immich URL can't contain credentials, a query or a fragment");
+  return s;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const immichUrl = env.IMMICH_URL;
-  if (!immichUrl) throw new Error("IMMICH_URL is required (e.g. http://immich-server:2283)");
+  const immichUrl = env.IMMICH_URL ? normalizeImmichUrl(env.IMMICH_URL) : null;
   let basePath = trimSlash(env.ICA_BASE_PATH ?? "");
   if (basePath && !basePath.startsWith("/")) basePath = "/" + basePath;
   return {
     port: num(env.PORT, 2284),
     dataDir: path.resolve(env.ICA_DATA_DIR ?? "./data"),
-    immichUrl: trimSlash(immichUrl).replace(/\/api$/, ""),
+    immichUrl,
     immichPublicUrl: env.IMMICH_PUBLIC_URL ? trimSlash(env.IMMICH_PUBLIC_URL) : null,
     secret: env.ICA_SECRET || null,
     basePath,

@@ -39,10 +39,11 @@ export function versionString(v: ImmichVersion): string {
 }
 
 export class ImmichClient {
-  private baseUrl: string;
+  /** Null until the Immich URL is set (IMMICH_URL or the setup screen). */
+  baseUrl: string | null;
   private timeoutMs: number;
 
-  constructor(baseUrl: string, timeoutMs = 30_000) {
+  constructor(baseUrl: string | null, timeoutMs = 30_000) {
     this.baseUrl = baseUrl;
     this.timeoutMs = timeoutMs;
   }
@@ -54,6 +55,7 @@ export class ImmichClient {
     path: string,
     opts: { query?: URLSearchParams | string; body?: unknown; rawBody?: BodyInit; headers?: Record<string, string> } = {},
   ): Promise<Response> {
+    if (!this.baseUrl) throw new Error("The Immich server URL has not been set up yet");
     const qs = opts.query ? `?${opts.query.toString()}` : "";
     const headers: Record<string, string> = { accept: "application/json", ...(auth ? authHeaders(auth) : {}), ...opts.headers };
     let body: BodyInit | undefined;

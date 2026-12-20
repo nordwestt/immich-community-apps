@@ -32,7 +32,8 @@
     <div class="row head"><img src="./favicon.svg" alt="" width="40" height="40" /><div><h1>Community Apps</h1><div class="muted">for Immich</div></div></div>
     <p class="muted">Sign in with your Immich account.</p>
     {#if status.immich && !status.immich.reachable}
-      <div class="notice bad small">Cannot reach Immich: {status.immich.error}. Check <code>IMMICH_URL</code>.</div>
+      <div class="notice bad small">Cannot reach Immich: {status.immich.error}.
+        {#if status.immich.urlSource === "env"}Check <code>IMMICH_URL</code>.{:else}The URL was set in ICA's setup screen. If Immich has moved, set the <code>IMMICH_URL</code> environment variable to override it.{/if}</div>
     {/if}
     <div class="tabs row">
       <button type="button" class="btn sm" class:primary={mode === "password"} onclick={() => (mode = "password")}>Email & password</button>

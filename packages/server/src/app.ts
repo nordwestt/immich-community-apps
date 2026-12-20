@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import fs from "node:fs";
 import path from "node:path";
 import { HttpError, ICA_VERSION, HOST_API_VERSION, type Services } from "./services.ts";
+import { immichUrlSource, setImmichUrl } from "./immich-url.ts";
 import { createSession, destroySession, immichAuthOf, loginWithImmich, processPendingRevocations, requireSession, type AuthEnv } from "./auth.ts";
 import { versionString } from "./immich.ts";
 import { mountAppRoutes } from "./apps/routes.ts";
@@ -40,15 +41,37 @@ export function createApp(svc: Services): Hono<AuthEnv> {
 
   app.get("/api/status", async (c) => {
     let immich: { reachable: boolean; version?: string; error?: string };
-    try {
+    const urlSource = immichUrlSource(svc);
+    if (!urlSource) immich = { reachable: false, error: "The Immich server URL has not been set up yet" };
+    else try {
       immich = { reachable: true, version: versionString(await svc.immich.version()) };
     } catch (e) {
       immich = { reachable: false, error: (e as Error).message };
     }
     return c.json({
       ica: { version: ICA_VERSION, hostApi: HOST_API_VERSION, devMode: svc.config.devMode },
-      immich: { ...immich, publicUrl: svc.config.immichPublicUrl },
+      immich: { ...immich, configured: !!urlSource, urlSource, publicUrl: svc.config.immichPublicUrl },
     });
+  });
+
+  // First run without IMMICH_URL: anyone who can open ICA may set the Immich URL, once. After that only an
+  // Immich administrator can change it (below), and IMMICH_URL always takes precedence.
+  app.post("/api/setup/immich-url", async (c) => {
+    if (c.req.header("x-ica-request") !== "1") throw new HttpError(403, "csrf", "Missing X-ICA-Request header");
+    const body = (await c.req.json().catch(() => ({}))) as { url?: unknown };
+    return c.json(await setImmichUrl(svc, body.url, { firstRun: true }));
+  });
+
+  app.get("/api/settings/immich-url", requireSession(svc, { admin: true }), (c) =>
+    c.json({ url: svc.immich.baseUrl, source: immichUrlSource(svc) }));
+
+  // Changing the server signs everyone out: their Immich tokens belong to the old URL's server.
+  app.put("/api/settings/immich-url", requireSession(svc, { admin: true }), async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { url?: unknown };
+    const r = await setImmichUrl(svc, body.url);
+    svc.db.prepare("DELETE FROM sessions").run();
+    destroySession(svc, c, c.get("session"));
+    return c.json({ ...r, signedOut: true });
   });
 
   app.post("/api/auth/login", async (c) => {

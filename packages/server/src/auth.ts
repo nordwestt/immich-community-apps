@@ -106,7 +106,7 @@ export async function loginWithImmich(
       throw new HttpError(401, "invalid_credentials", body.apiKey ? "Immich rejected the API key" : "Wrong email or password");
     }
     if (e instanceof HttpError) throw e;
-    throw new HttpError(502, "immich_unreachable", `Could not reach Immich at ${svc.config.immichUrl}: ${(e as Error).message}`);
+    throw new HttpError(502, "immich_unreachable", `Could not reach Immich at ${svc.immich.baseUrl ?? "(not set up)"}: ${(e as Error).message}`);
   }
 }
 

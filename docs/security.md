@@ -36,5 +36,8 @@ trust and approve only the permissions that make sense.
   re-approve apps.
 - Set `ICA_SECRET` explicitly if you rebuild containers without keeping the volume.
 - Leave `ICA_DEV_MODE` off in production.
+- Set `IMMICH_URL`, or finish the first-run setup right after starting ICA. Until the Immich URL is set, anyone
+  who can reach ICA can set it, and could point it at a server that collects the passwords people then type into
+  ICA's sign-in page. Admins see the current URL in *Settings*.
 - Sign-in with email and password creates an Immich session for ICA, which you can see under Authorized
   devices. Users who prefer can sign in with an API key instead.
