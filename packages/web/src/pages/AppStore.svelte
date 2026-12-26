@@ -14,6 +14,13 @@
   let busy = $state<string | null>(null);
   let preview = $state<StagedPreview | null>(null);
   let error = $state<{ message: string; details?: any } | null>(null);
+  let errorEl = $state<HTMLElement>();
+  let fileInput = $state<HTMLInputElement>();
+  // The error banner is at the top, but the install forms are below the whole app list: without this a failed
+  // upload looks like a button that does nothing.
+  $effect(() => {
+    if (error) errorEl?.scrollIntoView({ block: "center" });
+  });
 
   const withUpdates = $derived(apps.list.filter((a) => a.updateAvailable));
   const byRepo = $derived(new Map(apps.list.filter((a) => a.repo).map((a) => [a.repo!.toLowerCase(), a])));
@@ -212,7 +219,7 @@
   </div>
 
   {#if error}
-    <div class="notice bad small">{error.message}
+    <div class="notice bad small" role="alert" bind:this={errorEl}>{error.message}
       {#if Array.isArray(error.details)}<ul>{#each error.details as d}<li><code>{d.path || "(root)"}</code> {d.message ?? d}</li>{/each}</ul>{/if}</div>
   {/if}
 
@@ -259,7 +266,8 @@
         <input class="input grow" placeholder="https://github.com/owner/repo" bind:value={repo} required />
         <button class="btn primary" disabled={!!busy}>{busy === `repo:${repo}` ? "Checking…" : "Check"}</button>
       </form>
-      <div class="row small muted">or <label class="btn sm">{busy === "upload" ? "Uploading…" : "Upload .zip"}<input type="file" accept=".zip,application/zip" hidden onchange={upload} /></label></div>
+      <div class="row small muted">or <button type="button" class="btn sm" disabled={!!busy} onclick={() => fileInput?.click()}>{busy === "upload" ? "Uploading…" : "Upload .zip"}</button>
+        <input type="file" accept=".zip,application/zip" hidden bind:this={fileInput} onchange={upload} /></div>
     </section>
 
     {#if status.ica?.devMode}
