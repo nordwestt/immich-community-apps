@@ -3,7 +3,7 @@
 services:
   immich-community-apps:
     container_name: immich_community_apps
-    image: ghcr.io/immich-community-apps/ica:latest
+    image: ghcr.io/nordwestt/ica:latest
     # build: .   # or build from a checkout of this repository
     environment:
       # How ICA reaches Immich from inside Docker (service name of the Immich server container).

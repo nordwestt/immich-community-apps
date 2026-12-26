@@ -65,7 +65,7 @@ Add the service to the compose file you use for Immich (full example: [docker-co
 
 ```yaml
   immich-community-apps:
-    image: ghcr.io/immich-community-apps/ica:latest   # or: build: path/to/this/repo
+    image: ghcr.io/nordwestt/ica:latest   # or: build: path/to/this/repo
     environment:
       IMMICH_URL: http://immich-server:2283
     volumes:

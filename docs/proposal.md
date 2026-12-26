@@ -347,7 +347,7 @@ with a field path, `incompatible_immich`, …) that the UI shows verbatim, with 
 # docker-compose.override.yml next to Immich's docker-compose.yml
 services:
   immich-community-apps:
-    image: ghcr.io/immich-community-apps/ica:latest
+    image: ghcr.io/nordwestt/ica:latest
     container_name: immich_community_apps
     environment:
       IMMICH_URL: http://immich-server:2283     # internal URL, same compose network
