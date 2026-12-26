@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION, type Events, type InitContext, type Methods, type RpcEvent, type RpcResponse, type ThemeInfo, type ImmichResponse, type StorageOp } from "./protocol.ts";
-import type { Album, Asset, BulkIdResult, MetadataSearchParams, Person, SearchResult, ServerVersion, SmartSearchParams, ThumbnailSize, UpdateAlbumParams, User } from "./immich-types.ts";
+import type { Album, Asset, BulkIdResult, MetadataSearchParams, Person, Place, SearchResult, ServerVersion, SmartSearchParams, ThumbnailSize, UpdateAlbumParams, UpdateAssetParams, UpdateManyAssetsParams, User } from "./immich-types.ts";
 
 export type * from "./immich-types.ts";
 export type { ThemeInfo, InitContext } from "./protocol.ts";
@@ -58,11 +58,20 @@ export interface ImmichApi {
     smart(params: SmartSearchParams): Promise<SearchResult>;
     /** Metadata search. Requires `asset.read`. */
     metadata(params: MetadataSearchParams): Promise<SearchResult>;
+    /** Look up places by name in Immich's built-in place database (up to 20). Requires `asset.read`. */
+    places(name: string): Promise<Place[]>;
   };
   assets: {
     get(id: string): Promise<Asset>;
     /** URL usable in <img src>. Requires `asset.view`. Synchronous, cache-friendly. */
     thumbnailUrl(id: string, size?: ThumbnailSize): string;
+    /** Change one photo's date, location, description, rating… Requires `asset.update`, and only the photo's owner may do it. */
+    update(id: string, params: UpdateAssetParams): Promise<Asset>;
+    /**
+     * Give many photos the same values, or shift their dates with `dateTimeRelative`. Requires `asset.update`.
+     * Immich refuses the whole call if the user doesn't own every photo.
+     */
+    updateMany(ids: string[], params: UpdateManyAssetsParams): Promise<void>;
   };
   albums: {
     list(opts?: { shared?: boolean }): Promise<Album[]>;
@@ -245,15 +254,24 @@ function createContext(bridge: Bridge, init: InitContext): AppContext {
     items: r.assets.items, count: r.assets.count, total: r.assets.total, nextPage: r.assets.nextPage,
   });
 
+  // Immich 4 replaced PUT /assets and PUT /assets/:id with PATCH; Immich 3 only knows PUT.
+  const assetUpdateMethod = Number.parseInt(init.host.immichVersion ?? "", 10) >= 4 ? "PATCH" : "PUT";
+
   const immich: ImmichApi = {
     request,
     search: {
       smart: async (params) => searchResult(await request("POST", "/search/smart", { body: params })),
       metadata: async (params) => searchResult(await request("POST", "/search/metadata", { body: params })),
+      places: (name) => request("GET", "/search/places", { query: { name } }),
     },
     assets: {
       get: (id) => request("GET", `/assets/${encodeURIComponent(id)}`),
       thumbnailUrl: (id, size = "thumbnail") => `${mediaBase}/assets/${encodeURIComponent(id)}/thumbnail?size=${size}`,
+      update: (id, params) => request(assetUpdateMethod, `/assets/${encodeURIComponent(id)}`, { body: params }),
+      updateMany: async (ids, params) => {
+        // Batches keep each call well under the host's 30 s limit.
+        for (let i = 0; i < ids.length; i += 500) await request(assetUpdateMethod, "/assets", { body: { ...params, ids: ids.slice(i, i + 500) } });
+      },
     },
     albums: {
       list: (o = {}) => request("GET", "/albums", { query: o.shared === undefined ? {} : { shared: o.shared } }),

@@ -243,3 +243,28 @@ test("home photos: random timeline images from the user's own library, served th
   assert.equal((await c.json("GET", "/api/home/photos/not-an-id")).status, 400);
   assert.equal((await t.client().req("GET", `/api/home/photos/${r.body.photos[0]}`)).status, 401);
 });
+
+test("apps can edit photo metadata with asset.update, but only photos the user owns", async () => {
+  const m = manifest({ id: "metadata-app", permissions: { immich: ["asset.read", "asset.update"] } });
+  t.releases.set("jane/metadata-app", [{ tag: "v1.0.0", zip: bundle(m) }]);
+  const admin = await t.client().login();
+  const preview = await admin.json("POST", "/api/admin/apps/preview", { repo: "jane/metadata-app" });
+  assert.equal((await admin.json("POST", "/api/admin/apps/install", { stagingId: preview.body.stagingId })).status, 200);
+  assert.equal((await admin.json("POST", "/api/apps/metadata-app/grant")).status, 200);
+  const immich = "/api/apps/metadata-app/immich";
+  const [a, b] = t.mock.assets;
+
+  assert.equal((await admin.req("PUT", `${immich}/assets`, { ids: [a!.id, b!.id], latitude: 41.89, longitude: 12.51 })).status, 204);
+  const one = await admin.json("PUT", `${immich}/assets/${a!.id}`, { dateTimeOriginal: "2019-07-04T12:30:00+02:00" });
+  assert.equal(one.body.exifInfo.dateTimeOriginal, "2019-07-04T10:30:00.000Z");
+  assert.equal(one.body.exifInfo.timeZone, "UTC+2");
+  await new Promise((r) => setTimeout(r, 120)); // the metadata job names the place and moves the photo
+  const after = await admin.json("GET", `${immich}/assets/${a!.id}`);
+  assert.equal(after.body.exifInfo.city, "Rome");
+  assert.equal(after.body.localDateTime, "2019-07-04T12:30:00.000Z");
+  assert.equal((await admin.json("PUT", `${immich}/assets`, { ids: [a!.id], latitude: null, longitude: null })).status, 400);
+
+  const user = await t.client().login("user@example.com");
+  assert.equal((await user.json("POST", "/api/apps/metadata-app/grant")).status, 200);
+  assert.equal((await user.json("PUT", `${immich}/assets`, { ids: [a!.id], description: "mine now" })).status, 400);
+});

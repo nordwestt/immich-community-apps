@@ -52,8 +52,11 @@ defineApp({ routes: { "/": home, "/album/:id": album, "*": notFound } });
 
 ctx.immich.search.smart({ query, size?, page? })        // CLIP search → { items, total, nextPage }   asset.read
 ctx.immich.search.metadata({ city?, isFavorite?, takenAfter?, … })                            // asset.read
+ctx.immich.search.places("Rome")                        // [{ name, latitude, longitude, … }]           asset.read
 ctx.immich.assets.get(id)                                                                   // asset.read
 ctx.immich.assets.thumbnailUrl(id, size?)               // sync string for <img src>             asset.view
+ctx.immich.assets.update(id, { dateTimeOriginal?, latitude?, longitude?, description?, … })   // asset.update
+ctx.immich.assets.updateMany(ids, { …same, dateTimeRelative? })                             // asset.update
 ctx.immich.albums.list() / get(id)                                                          // album.read
 ctx.immich.albums.create({ albumName, description?, assetIds? })                            // album.create
 ctx.immich.albums.addAssets(id, ids) / removeAssets(id, ids)                                // albumAsset.create / .delete
@@ -79,6 +82,9 @@ albumRole(album, ctx.user.id) // "owner" | "editor" | "viewer" | null: check bef
 - Immich endpoints not wrapped above: prefer those marked **Stable** in Immich's OpenAPI spec, and avoid
   `Internal` ones such as `/timeline/*`. Don't add `@immich/sdk` as a runtime dependency: it is AGPL-3.0.
 - Search and album results are paginated. Use `page`/`nextPage` instead of loading a whole library.
+- Only a photo's owner can change it, and search results include partners' photos: filter on
+  `asset.ownerId === ctx.user.id` before `assets.update`/`updateMany`. A location can't be cleared once set, so let the
+  user undo before you send it.
 - Thumbnails can 404 for a few seconds right after an upload. Show a placeholder.
 - Styling: use the CSS classes from `style.css` (`ica-page`, `ica-row`, `ica-btn` + `primary`/`danger`,
   `ica-input`, `ica-select`, `ica-card`, `ica-grid`, `ica-tile`, `ica-muted`, `ica-empty`, `ica-error`, `ica-spinner`) and the theme variables (`--ica-primary`,
@@ -97,6 +103,7 @@ The `$schema` line gives editor completion. `ica-app validate` is the source of 
 |---|---|
 | `asset.read` | search, asset details, EXIF, `albums.assets()` |
 | `asset.view` | thumbnails and previews (`thumbnailUrl`) |
+| `asset.update` | change dates, locations, descriptions, favorites, ratings |
 | `album.read`, `album.create`, `album.update` | list/get, create, rename/describe/set cover |
 | `albumAsset.create`, `albumAsset.delete` | add photos to / remove photos from albums |
 | `person.read`, `face.read`, `tag.read`, `memory.read`, `map.read`, `asset.statistics` | people, faces, tags, memories, map markers, stats |

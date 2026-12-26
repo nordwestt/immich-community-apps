@@ -132,6 +132,7 @@ Request the minimum. Common ones:
 |---|---|
 | `asset.read` | Search (smart and metadata), read asset details and EXIF |
 | `asset.view` | Thumbnails via `thumbnailUrl()` |
+| `asset.update` | Change dates, locations, descriptions, favorites and ratings |
 | `album.read` / `album.create` / `albumAsset.create` | List albums, create albums, add photos |
 | `album.update` / `albumAsset.delete` | Rename, describe or set an album's cover; remove photos from an album (they stay in the library) |
 | `person.read`, `face.read` | People and faces |
@@ -151,9 +152,12 @@ again before it opens.
 ```ts
 ctx.immich.request<T>(method, path, { query?, body? })  // any Immich endpoint, path relative to /api
 ctx.immich.search.smart({ query, size?, page?, personIds?, takenAfter?, ... })   // CLIP search → { items, total, nextPage }
-ctx.immich.search.metadata({ city?, isFavorite?, ... })
+ctx.immich.search.metadata({ city?, isFavorite?, withExif?, withPeople?, ... })
+ctx.immich.search.places("Rome")                                                  // Immich's place database → [{ name, latitude, longitude, admin1name }]
 ctx.immich.assets.get(id)
 ctx.immich.assets.thumbnailUrl(id, "thumbnail" | "preview" | "fullsize")         // sync; use in <img src>
+ctx.immich.assets.update(id, { dateTimeOriginal?, latitude?, longitude?, description?, isFavorite?, rating? })
+ctx.immich.assets.updateMany(ids, { ...same fields, dateTimeRelative?, timeZone? })   // same values for many photos
 ctx.immich.albums.list() / get(id) / create({ albumName, assetIds? }) / addAssets(albumId, ids)
 ctx.immich.albums.update(albumId, { albumName?, description?, albumThumbnailAssetId? })   // rename, describe, set cover
 ctx.immich.albums.removeAssets(albumId, ids)                                     // photos stay in the library
@@ -166,6 +170,16 @@ ctx.immich.server.version()
 Before showing edit controls on a shared album, check the user's role with `albumRole(album, ctx.user.id)`
 (imported from the SDK). It returns `"owner"`, `"editor"`, `"viewer"` or `null`. Owners and editors can add and
 remove photos; only owners can rename, describe or change the cover.
+
+**Changing photo metadata** (`asset.update`). Things to know before you write:
+
+- Search results include photos that partners share with the user, and only a photo's owner may change it.
+  `updateMany` fails as a whole if one photo isn't theirs, so filter on `asset.ownerId === ctx.user.id` first.
+- **A location can't be cleared.** Immich accepts new coordinates but not `null`, so an app can't undo setting one.
+  Offer Undo *before* you send the change.
+- A photo without a date in its file still has one in Immich: the file's own date. Nothing marks it as a guess.
+- Place names (`exifInfo.city`…) and the timeline date follow a few seconds later, from a background job.
+- The helpers use `PATCH` on Immich 4 and `PUT` on Immich 3. If you use `request()` instead, you have to do that yourself.
 
 The helpers wrap endpoints Immich marks **Stable**. For everything else use `request()`, and prefer
 Stable endpoints (see the `x-immich-state` field in Immich's OpenAPI spec). Errors are `IcaError` with
